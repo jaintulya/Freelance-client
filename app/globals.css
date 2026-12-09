@@ -1,26 +1,247 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark (&:is(.dark *));
+
+/* Light "Ivory" Theme (cream + deep ink + warm gold) */
+:root,
+.light {
+  --background: #f7f4ec;
+  --foreground: #17140d;
+  --card: #fcfbf7;
+  --card-foreground: #17140d;
+  --popover: #fcfbf7;
+  --popover-foreground: #17140d;
+  --primary: #c9a45c;
+  --primary-foreground: #17140d;
+  --secondary: #efeae0;
+  --secondary-foreground: #17140d;
+  --muted: #ebe5d8;
+  --muted-foreground: #6e685c;
+  --accent: #c9a45c;
+  --accent-foreground: #17140d;
+  --destructive: #b84a32;
+  --destructive-foreground: #fcfbf7;
+  --border: #e1dacb;
+  --border-gold: #c9a45c;
+  --border-gold-soft: #d9c8a5;
+  --input: #d5cdbd;
+  --input-bg: #ffffff;
+  --ring: #c9a45c;
+  --radius: 0.875rem;
+  --radius-card: 1.25rem;
+  --gold: #b88e3d;
+  --gold-bright: #e7cf98;
+  --gold-deep: #c9a45c;
+  --positive: #2d6a4f;
+  --negative: #b84a32;
+  --surface-gradient: linear-gradient(180deg, #ffffff 0%, #f5f1e6 100%);
+  --surface-hero: linear-gradient(135deg, #f3ead3 0%, #fcfbf7 65%);
+  --surface-gold: linear-gradient(160deg, #e7cf98 0%, #c9a45c 100%);
+  --page-glow: radial-gradient(
+      ellipse 900px 520px at 78% 8%,
+      rgba(201, 164, 92, 0.14),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 700px 500px at 5% 95%,
+      rgba(201, 164, 92, 0.08),
+      transparent 70%
+    );
+
+  /* Editorial status palette harmonized with Vault theme */
+  --status-completed: #2d6a4f;
+  --status-in-progress: #b88e3d;
+  --status-planning: #6e685c;
+  --status-on-hold: #8f6f33;
+  --status-cancelled: #b84a32;
+}
+
+/* Primary Default Theme: "The Vault" (Deep Charcoal + Burnished Gold) */
+.dark {
+  --background: #0e0e10;
+  --foreground: #f2eee6;
+  --card: #161618;
+  --card-foreground: #f2eee6;
+  --popover: #17171a;
+  --popover-foreground: #f2eee6;
+  --primary: #d9b876;
+  --primary-foreground: #17140d;
+  --secondary: #1d1d20;
+  --secondary-foreground: #f2eee6;
+  --muted: #18181b;
+  --muted-foreground: #8e8a83;
+  --accent: #d9b876;
+  --accent-foreground: #17140d;
+  --destructive: #d98a73;
+  --destructive-foreground: #17140d;
+  --border: #2a2a2e;
+  --border-gold: #4a4233;
+  --border-gold-soft: #3a3326;
+  --input: #34332f;
+  --input-bg: #141416;
+  --ring: #d9b876;
+  --radius: 0.875rem;
+  --radius-card: 1.25rem;
+  --gold: #d9b876;
+  --gold-bright: #e7cf98;
+  --gold-deep: #c9a45c;
+  --positive: #86b79a;
+  --negative: #d98a73;
+  --surface-gradient: linear-gradient(180deg, #1a1a1d 0%, #141416 100%);
+  --surface-hero: linear-gradient(135deg, #211d14 0%, #141416 60%);
+  --surface-gold: linear-gradient(160deg, #e7cf98 0%, #c9a45c 100%);
+  --page-glow: radial-gradient(
+      ellipse 900px 520px at 78% 10%,
+      rgba(217, 184, 118, 0.16),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 700px 500px at 5% 95%,
+      rgba(217, 184, 118, 0.07),
+      transparent 70%
+    );
+
+  --status-completed: #d9b876;
+  --status-in-progress: #f2eee6;
+  --status-planning: #8e8a83;
+  --status-on-hold: #5a574f;
+  --status-cancelled: #d98a73;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-gold: var(--gold);
+  --color-gold-bright: var(--gold-bright);
+  --color-gold-deep: var(--gold-deep);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-card);
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    background-color: var(--background);
+    background-image: var(--page-glow);
+    background-attachment: fixed;
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 300;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.vault-surface {
+  background: var(--surface-gradient);
+}
+
+.vault-hero-surface {
+  background: var(--surface-hero);
+  border-color: var(--border-gold-soft);
+}
+
+.vault-gold-surface {
+  background: var(--surface-gold);
+  color: #17140d;
+}
+
+.vault-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+@keyframes vault-sweep {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+.vault-gold-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.vault-gold-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: vault-sweep 3.2s linear infinite;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+::view-transition-group(*) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-gold-sheen::after {
+    animation: none;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0.01ms !important;
+  }
 }
