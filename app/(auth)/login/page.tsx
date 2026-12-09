@@ -1,0 +1,254 @@
+"use client";
+
+import * as React from "react";
+import { Suspense } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { loginSchema, type LoginInput } from "@/schemas/auth";
+import { loginAction } from "@/actions/auth";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
+import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+
+function LoginFormInner() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const prefersReducedMotion = useReducedMotion();
+  const rawCallback = searchParams.get("callbackUrl") || "/dashboard";
+  const callbackUrl =
+    rawCallback.startsWith("/") && !rawCallback.startsWith("//")
+      ? rawCallback
+      : "/dashboard";
+  const [serverError, setServerError] = React.useState<string | null>(null);
+  const [showPassword, setShowPassword] = React.useState(false);
+
+  const form = useForm<LoginInput>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
+
+  async function onSubmit(values: LoginInput) {
+    setServerError(null);
+    const result = await loginAction(values);
+
+    if (!result.success) {
+      setServerError(result.error);
+      toast.error(result.error);
+      return;
+    }
+
+    const destination =
+      result.data.redirectTo === "/onboarding" ? "/onboarding" : callbackUrl;
+
+    toast.success("Welcome back to FreelanceFlow");
+    router.push(destination);
+    router.refresh();
+  }
+
+  function fillDemoCredentials() {
+    form.setValue("email", "riya@freelanceflow.dev", { shouldValidate: true });
+    form.setValue("password", "Freelance123!", { shouldValidate: true });
+  }
+
+  return (
+    <motion.div
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}
+      className="w-full"
+    >
+      <div className="vault-surface rounded-[24px] border border-[var(--border-gold-soft)] p-7 shadow-[0_28px_72px_rgba(0,0,0,0.32)] sm:p-[38px]">
+        <div className="space-y-2.5">
+          <p className="vault-eyebrow text-primary">Welcome back</p>
+          <h1 className="font-display text-[32px] font-light leading-[1.06] tracking-[-0.025em] text-foreground sm:text-[38px]">
+            Sign in to your{" "}
+            <em className="font-normal italic text-primary">workspace</em>
+          </h1>
+        </div>
+
+        <div className="mt-6 space-y-4">
+          <GoogleSignInButton
+            mode="signin"
+            callbackUrl={callbackUrl}
+            onErrorMessage={setServerError}
+          />
+
+          <div className="flex items-center gap-3">
+            <span className="h-px flex-1 bg-border" />
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              or with password
+            </span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
+        </div>
+
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="mt-4 space-y-5"
+          >
+            {serverError && (
+              <div
+                role="alert"
+                className="rounded-[14px] border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+              >
+                {serverError}
+              </div>
+            )}
+
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem className="space-y-2">
+                  <FormLabel className="text-[14px] font-semibold text-foreground">
+                    Email
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@studio.com"
+                      className="min-h-[52px]"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <FormLabel className="text-[14px] font-semibold text-foreground">
+                      Password
+                    </FormLabel>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toast("Studio Account Recovery", {
+                          description:
+                            "Use your password, Continue with Google, or autofill the seeded workspace below to explore the Vault.",
+                        })
+                      }
+                      className="text-[13px] text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Forgot it?
+                    </button>
+                  </div>
+                  <FormControl>
+                    <div className="relative">
+                      <Input
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
+                        placeholder="Your password"
+                        className="min-h-[52px] pr-11"
+                        {...field}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={
+                          showPassword ? "Hide password" : "Show password"
+                        }
+                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              className="vault-gold-sheen flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] px-6 font-sans text-[16px] font-bold text-[#17140D] shadow-[0_14px_28px_-14px_rgba(217,184,118,0.65)] transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_32px_-12px_rgba(217,184,118,0.7)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60"
+            >
+              {form.formState.isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Signing you in...
+                </>
+              ) : (
+                <>
+                  Sign in
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </button>
+          </form>
+        </Form>
+
+        <div className="mt-5 flex items-center justify-between gap-3 rounded-[14px] border border-dashed border-border bg-background/50 px-3.5 py-2.5 text-xs">
+          <div className="min-w-0 truncate text-muted-foreground">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em]">
+              Demo:
+            </span>{" "}
+            <span className="font-medium text-foreground">
+              riya@freelanceflow.dev
+            </span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={fillDemoCredentials}
+            className="h-8 shrink-0 px-3 text-xs"
+          >
+            Autofill
+          </Button>
+        </div>
+
+        <p className="mt-5 text-[14px] text-muted-foreground">
+          New here?{" "}
+          <Link
+            href="/register"
+            className="font-semibold text-primary underline underline-offset-4 transition-colors hover:text-primary/80"
+          >
+            Create a free account
+          </Link>
+        </p>
+      </div>
+    </motion.div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <Skeleton className="h-[520px] w-full rounded-[24px]" />
+      }
+    >
+      <LoginFormInner />
+    </Suspense>
+  );
+}
