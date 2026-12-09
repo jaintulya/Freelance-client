@@ -1,0 +1,125 @@
+import { z } from "zod";
+
+export const loginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Work email is required")
+    .email("Enter a valid email address"),
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .min(6, "Password must be at least 6 characters"),
+});
+
+export const registerSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Full name must be at least 2 characters")
+      .max(100, "Full name is too long"),
+    email: z
+      .string()
+      .trim()
+      .min(1, "Work email is required")
+      .email("Enter a valid work email address"),
+    roleTitle: z
+      .string()
+      .trim()
+      .max(80, "Specialty must be 80 characters or fewer")
+      .optional()
+      .default("Freelance developer"),
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters")
+      .max(72, "Password must be 72 characters or fewer"),
+    confirmPassword: z.string().min(1, "Please confirm your password"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export const verifyOtpSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Email is required")
+    .email("Enter a valid email address"),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit verification code sent to your email"),
+});
+
+export const resendOtpSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Email is required")
+    .email("Enter a valid email address"),
+});
+
+export const onboardingSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Name must be at least 2 characters")
+    .max(100, "Name is too long"),
+  roleTitle: z
+    .string()
+    .trim()
+    .min(2, "Tell clients what work you do (e.g. Full-Stack Developer)")
+    .max(80, "Title must be 80 characters or fewer"),
+  studioName: z
+    .string()
+    .trim()
+    .max(100, "Studio / business name must be 100 characters or fewer"),
+  services: z
+    .array(z.string().trim().min(1).max(60))
+    .min(1, "Select or add at least one freelance service")
+    .max(10, "Maximum 10 services"),
+  experienceLevel: z
+    .string()
+    .trim()
+    .min(1, "Select your experience level")
+    .max(60),
+  preferredCurrency: z
+    .string()
+    .trim()
+    .min(3)
+    .max(8),
+  typicalProjectRate: z
+    .string()
+    .trim()
+    .max(80, "Keep rate range concise (under 80 characters)"),
+  bio: z
+    .string()
+    .trim()
+    .min(10, "Write at least a brief 10-character summary of your work")
+    .max(800, "Bio must be 800 characters or fewer"),
+});
+
+export const aiPolishProfileInputSchema = z.object({
+  roughWorkNotes: z
+    .string()
+    .trim()
+    .min(10, "Describe your freelance work briefly (at least 10 characters)")
+    .max(800, "Keep notes under 800 characters"),
+  preferredCurrency: z.string().trim().max(8).optional(),
+});
+
+export const aiPolishProfileOutputSchema = z.object({
+  roleTitle: z.string().min(2).max(80),
+  studioNameSuggestion: z.string().max(100),
+  services: z.array(z.string().min(2).max(60)).min(2).max(8),
+  typicalProjectRate: z.string().max(80),
+  bio: z.string().min(20).max(800),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
+export type RegisterInput = z.input<typeof registerSchema>;
+export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+export type OnboardingInput = z.infer<typeof onboardingSchema>;
+export type AiPolishProfileOutput = z.infer<typeof aiPolishProfileOutputSchema>;
