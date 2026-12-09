@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const SLOT_HEIGHT_EM = 1.16;
 
 function DigitWheel({
   digit,
@@ -15,27 +16,31 @@ function DigitWheel({
   index: number;
   rolledIn: boolean;
 }) {
-  const targetY = rolledIn ? `-${digit * 10}%` : "0%";
+  const safeDigit = Math.max(0, Math.min(9, Math.trunc(digit)));
+  const targetY = rolledIn ? `-${safeDigit * SLOT_HEIGHT_EM}em` : "0em";
 
   return (
     <span
       aria-hidden="true"
-      className="relative inline-flex h-[1.08em] w-[0.62em] overflow-hidden align-baseline"
+      style={{ height: `${SLOT_HEIGHT_EM}em` }}
+      className="relative inline-block w-[0.65em] shrink-0 overflow-hidden align-top"
     >
       <motion.span
         initial={false}
         animate={{ y: targetY }}
         transition={{
-          duration: 0.9,
-          delay: Math.min(index * 0.045, 0.36),
+          duration: 0.78,
+          delay: Math.min(index * 0.04, 0.32),
           ease: [0.2, 0.85, 0.2, 1],
         }}
-        className="flex flex-col will-change-transform"
+        style={{ height: `${DIGITS.length * SLOT_HEIGHT_EM}em` }}
+        className="flex w-full flex-col will-change-transform"
       >
         {DIGITS.map((d) => (
           <span
             key={d}
-            className="flex h-[1.08em] items-center justify-center leading-[1.08em]"
+            style={{ height: `${SLOT_HEIGHT_EM}em` }}
+            className="flex w-full shrink-0 items-center justify-center leading-none"
           >
             {d}
           </span>
@@ -56,10 +61,16 @@ export function OdometerNumber({
   const [rolledIn, setRolledIn] = React.useState(false);
 
   React.useEffect(() => {
-    const raf = requestAnimationFrame(() => {
-      setRolledIn(true);
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        setRolledIn(true);
+      });
     });
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
   }, [formatted]);
 
   if (prefersReducedMotion) {
@@ -71,7 +82,12 @@ export function OdometerNumber({
   let digitCounter = 0;
 
   return (
-    <span className={cn("inline-flex flex-wrap items-baseline tabular-nums", className)}>
+    <span
+      className={cn(
+        "inline-flex flex-wrap items-center tabular-nums",
+        className
+      )}
+    >
       <span className="sr-only">{formatted}</span>
       {Array.from(formatted).map((ch, idx) => {
         if (ch >= "0" && ch <= "9") {
@@ -90,7 +106,8 @@ export function OdometerNumber({
           <span
             key={`${idx}-${ch}`}
             aria-hidden="true"
-            className="inline-block leading-[1.08em]"
+            style={{ height: `${SLOT_HEIGHT_EM}em` }}
+            className="inline-flex items-center justify-center leading-none"
           >
             {ch === " " ? "\u00A0" : ch}
           </span>

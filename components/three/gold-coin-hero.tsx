@@ -54,12 +54,14 @@ export function GoldCoinHero({
   emblem = "₹",
   spinSpeed = 0.52,
   showOrbitRings = true,
+  interactive = true,
   className,
 }: {
   size?: "sm" | "md" | "lg" | "hero";
   emblem?: string;
   spinSpeed?: number;
   showOrbitRings?: boolean;
+  interactive?: boolean;
   className?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
@@ -92,7 +94,7 @@ export function GoldCoinHero({
   }, []);
 
   React.useEffect(() => {
-    if (prefersReducedMotion || !inView) {
+    if (!interactive || prefersReducedMotion || !inView) {
       pointerRef.current = { x: 0, y: 0 };
       return;
     }
@@ -120,7 +122,7 @@ export function GoldCoinHero({
       window.removeEventListener("pointermove", handleWindowPointerMove);
       document.removeEventListener("mouseleave", handlePointerLeaveWindow);
     };
-  }, [prefersReducedMotion, inView]);
+  }, [interactive, prefersReducedMotion, inView]);
 
   const stageSizeClass =
     size === "sm"
@@ -193,6 +195,7 @@ export function GoldCoinHero({
         <div
           className={cn(
             "relative z-10 h-full w-full transition-opacity duration-500",
+            !interactive && "pointer-events-none",
             canvasReady ? "opacity-100" : "opacity-0"
           )}
         >
@@ -201,7 +204,8 @@ export function GoldCoinHero({
               emblem={emblem}
               paused={!inView || Boolean(prefersReducedMotion)}
               spinSpeed={spinSpeed}
-              pointerRef={pointerRef}
+              interactive={interactive}
+              pointerRef={interactive ? pointerRef : undefined}
               onReady={() => setCanvasReady(true)}
             />
           </CanvasErrorBoundary>

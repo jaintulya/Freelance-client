@@ -148,11 +148,13 @@ function GoldCoinMesh({
   emblem,
   paused,
   spinSpeed,
+  interactive = true,
   pointerRef,
 }: {
   emblem: string;
   paused: boolean;
   spinSpeed: number;
+  interactive?: boolean;
   pointerRef?: React.RefObject<PointerVector>;
 }) {
   const floatRef = React.useRef<THREE.Group>(null);
@@ -176,7 +178,7 @@ function GoldCoinMesh({
     const t = state.clock.elapsedTime;
 
     if (floatRef.current) {
-      floatRef.current.position.y = Math.sin(t * 1.15) * 0.08;
+      floatRef.current.position.y = Math.sin(t * 1.15) * 0.05;
     }
 
     if (spinRef.current) {
@@ -184,8 +186,12 @@ function GoldCoinMesh({
     }
 
     if (tiltRef.current) {
-      const targetX = -(pointerRef?.current.y ?? state.pointer.y) * 0.22 - 0.14;
-      const targetY = (pointerRef?.current.x ?? state.pointer.x) * 0.34;
+      const targetX = interactive
+        ? -(pointerRef?.current.y ?? state.pointer.y) * 0.22 - 0.1
+        : -0.08;
+      const targetY = interactive
+        ? (pointerRef?.current.x ?? state.pointer.x) * 0.34
+        : 0;
       const lerpAlpha = 1 - Math.exp(-clampedDelta * 6);
       tiltRef.current.rotation.x = THREE.MathUtils.lerp(
         tiltRef.current.rotation.x,
@@ -293,12 +299,14 @@ export default function GoldCoinCanvas({
   emblem = "₹",
   paused = false,
   spinSpeed = 0.52,
+  interactive = true,
   pointerRef,
   onReady,
 }: {
   emblem?: string;
   paused?: boolean;
   spinSpeed?: number;
+  interactive?: boolean;
   pointerRef?: React.RefObject<PointerVector>;
   onReady?: () => void;
 }) {
@@ -306,20 +314,26 @@ export default function GoldCoinCanvas({
     <Canvas
       dpr={[1, 2]}
       frameloop={paused ? "never" : "always"}
-      camera={{ position: [0, 0.15, 4.6], fov: 38 }}
+      camera={{ position: [0, 0, 5.25], fov: 38 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       onCreated={() => {
         onReady?.();
       }}
       className="h-full w-full"
     >
-      <ambientLight intensity={0.28} />
+      <ambientLight intensity={0.42} />
       <directionalLight
         position={[4, 5, 5]}
         intensity={1.9}
         color="#FFF3D4"
       />
+      <directionalLight
+        position={[-4, 3, -5]}
+        intensity={1.55}
+        color="#FFE7AE"
+      />
       <pointLight position={[-4, -2, 3]} intensity={1.3} color="#D9B876" />
+      <pointLight position={[4, -2, -3]} intensity={1.15} color="#E7CF98" />
 
       <Environment resolution={256} frames={1}>
         <Lightformer
@@ -340,7 +354,15 @@ export default function GoldCoinCanvas({
         />
         <Lightformer
           form="rect"
-          intensity={1.1}
+          intensity={2.4}
+          color="#F3D899"
+          scale={[5, 8, 1]}
+          position={[0, 2, -6]}
+          target={[0, 0, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.4}
           color="#E7DFC9"
           scale={[4, 6, 1]}
           position={[5, -1, 3]}
@@ -348,8 +370,8 @@ export default function GoldCoinCanvas({
         />
         <Lightformer
           form="ring"
-          intensity={1.0}
-          color="#8F6A29"
+          intensity={1.2}
+          color="#C9A45C"
           scale={6}
           position={[0, -5, 1]}
           target={[0, 0, 0]}
@@ -360,14 +382,15 @@ export default function GoldCoinCanvas({
         emblem={emblem}
         paused={paused}
         spinSpeed={spinSpeed}
+        interactive={interactive}
         pointerRef={pointerRef}
       />
 
       <ContactShadows
-        position={[0, -1.9, 0]}
-        opacity={0.42}
-        scale={6.2}
-        blur={2.5}
+        position={[0, -1.62, 0]}
+        opacity={0.28}
+        scale={5.2}
+        blur={2.8}
         far={3.5}
         frames={1}
         color="#070604"

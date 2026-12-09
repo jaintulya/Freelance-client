@@ -149,7 +149,12 @@ export default async function DashboardPage() {
           </div>
 
           <div className="hidden shrink-0 items-center justify-center sm:flex">
-            <GoldCoinHero size="md" showOrbitRings spinSpeed={0.62} />
+            <GoldCoinHero
+              size="md"
+              showOrbitRings
+              spinSpeed={0.55}
+              interactive={false}
+            />
           </div>
         </div>
       </Card>

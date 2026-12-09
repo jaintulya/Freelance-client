@@ -83,17 +83,14 @@ export function VaultCoinStage({
         )}
       </button>
 
-      {/* Hero PBR Coin + Vault Deposit Slot */}
-      <div className="relative flex h-[220px] w-[220px] flex-col items-center justify-center">
-        <GoldCoinHero size="md" showOrbitRings spinSpeed={0.65} />
-
-        {/* Vault Receiver Slot Lip */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none relative mt-1 flex items-center justify-center"
-        >
-          <div className="h-2.5 w-36 rounded-full border border-[color:var(--border-gold)] bg-[#09090B]/85 shadow-[0_0_24px_rgba(217,184,118,0.22),inset_0_2px_6px_rgba(0,0,0,0.9)]" />
-        </div>
+      {/* Hero PBR Coin Stage (static relative to mouse hover) */}
+      <div className="relative flex h-[208px] w-[208px] items-center justify-center">
+        <GoldCoinHero
+          size="md"
+          showOrbitRings
+          spinSpeed={0.55}
+          interactive={false}
+        />
 
         {/* Coin Drop + Radial Gold Confetti Burst on Payment Saved */}
         <AnimatePresence>
