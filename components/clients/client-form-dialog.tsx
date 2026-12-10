@@ -95,7 +95,7 @@ function ClientFormBody({
               <FormItem>
                 <FormLabel>Full Name *</FormLabel>
                 <FormControl>
-                  <Input placeholder="Ananya Verma" {...field} />
+                  <Input placeholder="Jordan Lee" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -111,7 +111,7 @@ function ClientFormBody({
                 <FormControl>
                   <Input
                     type="email"
-                    placeholder="ananya@northwindcafe.in"
+                    placeholder="jordan@example.com"
                     {...field}
                   />
                 </FormControl>

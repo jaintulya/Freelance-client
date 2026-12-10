@@ -791,8 +791,8 @@ export function DesignSystemShowcase() {
                       previewOnly
                       collapsed={sidebarCollapsed}
                       user={{
-                        name: "Riya Sharma",
-                        email: "riya@freelanceflow.dev",
+                        name: "Alex Morgan",
+                        email: "alex@example.com",
                         roleTitle: "Brand & Product",
                       }}
                     />
