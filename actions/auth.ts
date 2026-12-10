@@ -108,10 +108,15 @@ export async function requestRegistrationOtpAction(
       const hasGoogleOnly =
         !existingUser.passwordHash &&
         existingUser.authProviders?.includes("google");
+      const hasBoth =
+        Boolean(existingUser.passwordHash) &&
+        existingUser.authProviders?.includes("google");
       return {
         success: false,
         error: hasGoogleOnly
           ? "This email is already registered with Google Sign-In. Go to Sign in and click Continue with Google."
+          : hasBoth
+          ? "This email is already registered. Sign in with your password or Continue with Google."
           : "This email is already registered. Sign in with your password or reset it via Forgot password.",
       };
     }
@@ -741,10 +746,7 @@ export async function loginAction(
       redirect: false,
     });
 
-    const redirectTo =
-      existing.onboardingCompleted === false ? "/onboarding" : "/dashboard";
-
-    return { success: true, data: { redirectTo } };
+    return { success: true, data: { redirectTo: "/dashboard" } };
   } catch (err) {
     if (err instanceof AuthError) {
       if (err.type === "CredentialsSignin") {
@@ -803,11 +805,13 @@ export async function loginWithGoogleTokenAction(
     });
 
     await connectDB();
-    const user = await User.findOne({
-      $or: [{ email: verified.email }, { firebaseUid: verified.uid }],
-    })
-      .select("onboardingCompleted")
-      .lean();
+    const user =
+      (await User.findOne({ email: verified.email })
+        .select("onboardingCompleted")
+        .lean()) ??
+      (await User.findOne({ firebaseUid: verified.uid })
+        .select("onboardingCompleted")
+        .lean());
 
     const redirectTo =
       user?.onboardingCompleted === false ? "/onboarding" : "/dashboard";

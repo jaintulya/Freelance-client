@@ -33,10 +33,13 @@ function LoginFormInner() {
   const isStale = searchParams.get("stale") === "1";
   const justReset = searchParams.get("reset") === "1";
   const justDeleted = searchParams.get("deleted") === "1";
-  const callbackUrl =
-    rawCallback.startsWith("/") && !rawCallback.startsWith("//")
+  const safeCallbackUrl =
+    rawCallback.startsWith("/") &&
+    !rawCallback.startsWith("//") &&
+    !rawCallback.startsWith("/onboarding")
       ? rawCallback
       : "/dashboard";
+  const callbackUrl = safeCallbackUrl;
   const [serverError, setServerError] = React.useState<string | null>(
     isStale ? "Your previous session expired. Please sign in again." : null
   );
@@ -98,8 +101,7 @@ function LoginFormInner() {
       result.data.redirectTo === "/onboarding" ? "/onboarding" : callbackUrl;
 
     toast.success("Welcome back to FreelanceFlow");
-    router.push(destination);
-    router.refresh();
+    window.location.assign(destination);
   }
 
   const lowerErr = (serverError ?? "").toLowerCase();

@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { loginWithGoogleTokenAction } from "@/actions/auth";
@@ -21,7 +20,6 @@ export function GoogleSignInButton({
   callbackUrl = "/dashboard",
   onErrorMessage,
 }: GoogleSignInButtonProps) {
-  const router = useRouter();
   const [isLoading, setIsLoading] = React.useState(false);
 
   async function handleGoogleContinue() {
@@ -49,18 +47,20 @@ export function GoogleSignInButton({
         return;
       }
 
+      const safeCallback = callbackUrl.startsWith("/onboarding")
+        ? "/dashboard"
+        : callbackUrl;
       const destination =
         result.data.redirectTo === "/onboarding"
           ? "/onboarding"
-          : callbackUrl;
+          : safeCallback;
 
       toast.success(
         destination === "/onboarding"
           ? `Welcome, ${name || "freelancer"}! Let's tailor your Vault.`
           : "Signed in with Google"
       );
-      router.push(destination);
-      router.refresh();
+      window.location.assign(destination);
     } catch (err) {
       const code =
         typeof err === "object" && err !== null && "code" in err

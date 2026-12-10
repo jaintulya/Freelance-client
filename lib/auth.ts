@@ -30,7 +30,9 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         await connectDB();
         const user = await User.findOne({
           email: parsed.data.email.toLowerCase(),
-        }).select("+passwordHash failedLoginAttempts lockUntil");
+        }).select(
+          "+passwordHash failedLoginAttempts lockUntil authProviders onboardingCompleted"
+        );
 
         if (!user || !user.passwordHash || user.emailVerified === false) {
           return null;
@@ -61,9 +63,26 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           return null;
         }
 
+        let dirty = false;
         if ((user.failedLoginAttempts ?? 0) > 0 || user.lockUntil) {
           user.failedLoginAttempts = 0;
           user.lockUntil = null;
+          dirty = true;
+        }
+        const credProviders = new Set(user.authProviders ?? []);
+        if (!credProviders.has("credentials")) {
+          credProviders.add("credentials");
+          user.authProviders = Array.from(credProviders) as (
+            | "credentials"
+            | "google"
+          )[];
+          dirty = true;
+        }
+        if (user.onboardingCompleted === false) {
+          user.onboardingCompleted = true;
+          dirty = true;
+        }
+        if (dirty) {
           await user.save();
         }
 
@@ -72,7 +91,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           name: user.name,
           email: user.email,
           roleTitle: user.roleTitle || "",
-          onboardingCompleted: user.onboardingCompleted !== false,
+          onboardingCompleted: true,
         };
       },
     }),
@@ -98,13 +117,20 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         }
         await connectDB();
 
-        let user = await User.findOne({
-          $or: [{ email: verified.email }, { firebaseUid: verified.uid }],
-        });
+        let user =
+          (await User.findOne({ email: verified.email }).select(
+            "+passwordHash"
+          )) ??
+          (await User.findOne({ firebaseUid: verified.uid }).select(
+            "+passwordHash"
+          ));
 
         if (user) {
           const providers = new Set(user.authProviders ?? []);
           providers.add("google");
+          if (user.passwordHash) {
+            providers.add("credentials");
+          }
           user.authProviders = Array.from(providers) as (
             | "credentials"
             | "google"
@@ -113,6 +139,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
             user.firebaseUid = verified.uid;
           }
           user.emailVerified = true;
+          user.onboardingCompleted = true;
           user.failedLoginAttempts = 0;
           user.lockUntil = null;
           if (!user.avatarUrl && verified.picture) {
