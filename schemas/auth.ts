@@ -11,7 +11,7 @@ export const loginSchema = z.object({
   email: z
     .string()
     .trim()
-    .min(1, "Work email is required")
+    .min(1, "Email is required")
     .email("Enter a valid email address"),
   password: z
     .string()
@@ -29,14 +29,14 @@ export const registerSchema = z
     email: z
       .string()
       .trim()
-      .min(1, "Work email is required")
-      .email("Enter a valid work email address"),
+      .min(1, "Email is required")
+      .email("Enter a valid email address"),
     roleTitle: z
       .string()
       .trim()
-      .max(80, "Specialty must be 80 characters or fewer")
+      .max(80, "Work role must be 80 characters or fewer")
       .optional()
-      .default("Freelance developer"),
+      .default(""),
     password: strongPasswordSchema,
     confirmPassword: z.string().min(1, "Please confirm your password"),
   })
@@ -102,6 +102,15 @@ export const changePasswordSchema = z
     message: "New passwords do not match",
     path: ["confirmNewPassword"],
   });
+
+export const deleteAccountSchema = z.object({
+  confirmText: z
+    .string()
+    .trim()
+    .refine((val) => val === "DELETE", {
+      message: "Type DELETE exactly to confirm permanent account deletion",
+    }),
+});
 
 export const onboardingSchema = z.object({
   name: z
@@ -194,6 +203,7 @@ export type ForgotPasswordResetInput = z.infer<
   typeof forgotPasswordResetSchema
 >;
 export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 export type OnboardingInput = z.infer<typeof onboardingSchema>;
 export type AiPolishProfileOutput = z.infer<typeof aiPolishProfileOutputSchema>;
 export type VaultaResponseDTO = z.infer<typeof vaultaResponseSchema>;

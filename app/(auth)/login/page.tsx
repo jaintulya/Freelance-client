@@ -23,6 +23,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
+const EMAIL_FORMAT_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function LoginFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -30,6 +32,7 @@ function LoginFormInner() {
   const rawCallback = searchParams.get("callbackUrl") || "/dashboard";
   const isStale = searchParams.get("stale") === "1";
   const justReset = searchParams.get("reset") === "1";
+  const justDeleted = searchParams.get("deleted") === "1";
   const callbackUrl =
     rawCallback.startsWith("/") && !rawCallback.startsWith("//")
       ? rawCallback
@@ -51,6 +54,35 @@ function LoginFormInner() {
       password: "",
     },
   });
+
+  const watchedEmail = (form.watch("email") ?? "").trim();
+  const hasValidEmail = EMAIL_FORMAT_REGEX.test(watchedEmail);
+
+  function handleForgotPasswordClick() {
+    if (!watchedEmail) {
+      form.setError("email", {
+        type: "manual",
+        message: "Enter your email first to send a password reset code.",
+      });
+      form.setFocus("email");
+      toast.error("Enter your email address first.");
+      return;
+    }
+
+    if (!hasValidEmail) {
+      form.setError("email", {
+        type: "manual",
+        message: "Enter a valid email address first.",
+      });
+      form.setFocus("email");
+      toast.error("Enter a valid email address first.");
+      return;
+    }
+
+    router.push(
+      `/forgot-password?email=${encodeURIComponent(watchedEmail.toLowerCase())}`
+    );
+  }
 
   async function onSubmit(values: LoginInput) {
     setServerError(null);
@@ -91,27 +123,23 @@ function LoginFormInner() {
           </h1>
         </div>
 
-        <div className="mt-6 space-y-4">
-          <GoogleSignInButton
-            mode="signin"
-            callbackUrl={callbackUrl}
-            onErrorMessage={setServerError}
-          />
-
-          <div className="flex items-center gap-3">
-            <span className="h-px flex-1 bg-border" />
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-              or with password
-            </span>
-            <span className="h-px flex-1 bg-border" />
-          </div>
-        </div>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="mt-4 space-y-5"
+            className="mt-6 space-y-5"
           >
+            {justDeleted && !serverError && (
+              <div
+                role="status"
+                className="flex items-center gap-2.5 rounded-[14px] border border-[var(--border-gold-soft)] bg-background/60 px-4 py-3 text-sm font-medium text-muted-foreground"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                <span>
+                  Your account and workspace data have been permanently deleted.
+                </span>
+              </div>
+            )}
+
             {justReset && !serverError && (
               <div
                 role="status"
@@ -139,12 +167,13 @@ function LoginFormInner() {
                   </Link>
                 )}
                 {showResetHint && (
-                  <Link
-                    href="/forgot-password"
-                    className="inline-block text-xs font-semibold underline underline-offset-4 hover:opacity-80"
+                  <button
+                    type="button"
+                    onClick={handleForgotPasswordClick}
+                    className="inline-block cursor-pointer text-left text-xs font-semibold underline underline-offset-4 hover:opacity-80"
                   >
                     Forgot password? Reset via 6-digit OTP →
-                  </Link>
+                  </button>
                 )}
               </div>
             )}
@@ -161,7 +190,7 @@ function LoginFormInner() {
                     <Input
                       type="email"
                       autoComplete="email"
-                      placeholder="you@studio.com"
+                      placeholder="name@example.com"
                       className="min-h-[52px]"
                       {...field}
                     />
@@ -180,12 +209,23 @@ function LoginFormInner() {
                     <FormLabel className="text-[14px] font-semibold text-foreground">
                       Password
                     </FormLabel>
-                    <Link
-                      href="/forgot-password"
-                      className="text-[13px] text-muted-foreground underline underline-offset-4 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    <button
+                      type="button"
+                      onClick={handleForgotPasswordClick}
+                      aria-disabled={!hasValidEmail}
+                      title={
+                        hasValidEmail
+                          ? `Send reset OTP to ${watchedEmail}`
+                          : "Enter your email above first"
+                      }
+                      className={`text-[13px] underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                        hasValidEmail
+                          ? "cursor-pointer text-muted-foreground hover:text-primary"
+                          : "cursor-not-allowed text-muted-foreground/45"
+                      }`}
                     >
                       Forgot password?
-                    </Link>
+                    </button>
                   </div>
                   <FormControl>
                     <div className="relative">
@@ -236,6 +276,20 @@ function LoginFormInner() {
             </button>
           </form>
         </Form>
+
+        <div className="my-5 flex items-center gap-3">
+          <span className="h-px flex-1 bg-border" />
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+            or
+          </span>
+          <span className="h-px flex-1 bg-border" />
+        </div>
+
+        <GoogleSignInButton
+          mode="signin"
+          callbackUrl={callbackUrl}
+          onErrorMessage={setServerError}
+        />
 
         <p className="mt-6 text-[14px] text-muted-foreground">
           New here?{" "}

@@ -71,7 +71,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           id: user._id.toString(),
           name: user.name,
           email: user.email,
-          roleTitle: user.roleTitle || "Freelance developer",
+          roleTitle: user.roleTitle || "",
           onboardingCompleted: user.onboardingCompleted !== false,
         };
       },
@@ -130,7 +130,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
             avatarUrl: verified.picture || undefined,
             emailVerified: true,
             onboardingCompleted: false,
-            roleTitle: "Freelance specialist",
+            roleTitle: "",
           });
         }
 
@@ -138,7 +138,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           id: user._id.toString(),
           name: user.name,
           email: user.email,
-          roleTitle: user.roleTitle || "Freelance specialist",
+          roleTitle: user.roleTitle || "",
           onboardingCompleted: user.onboardingCompleted !== false,
         };
       },
@@ -173,7 +173,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           id: user._id.toString(),
           name: user.name,
           email: user.email,
-          roleTitle: user.roleTitle || "Freelance developer",
+          roleTitle: user.roleTitle || "",
           onboardingCompleted: user.onboardingCompleted !== false,
         };
       },

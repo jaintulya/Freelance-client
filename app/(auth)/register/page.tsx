@@ -22,7 +22,6 @@ import {
   resendRegistrationOtpAction,
   verifyRegistrationOtpAction,
 } from "@/actions/auth";
-import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { PasswordStrengthChecklist } from "@/components/auth/password-checklist";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,7 +51,7 @@ export default function RegisterPage() {
     defaultValues: {
       name: "",
       email: "",
-      roleTitle: "Freelance developer",
+      roleTitle: "",
       password: "",
       confirmPassword: "",
     },
@@ -169,25 +168,10 @@ export default function RegisterPage() {
                 </h1>
               </div>
 
-              <div className="mt-5 space-y-4">
-                <GoogleSignInButton
-                  mode="signup"
-                  onErrorMessage={setServerError}
-                />
-
-                <div className="flex items-center gap-3">
-                  <span className="h-px flex-1 bg-border" />
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                    or verify with email OTP
-                  </span>
-                  <span className="h-px flex-1 bg-border" />
-                </div>
-              </div>
-
               <Form {...form}>
                 <form
                   onSubmit={form.handleSubmit(onSubmitDetails)}
-                  className="mt-4 space-y-4"
+                  className="mt-6 space-y-4"
                 >
                   {serverError && (
                     <div
@@ -205,7 +189,9 @@ export default function RegisterPage() {
                           </Link>
                           {!lowerErr.includes("google") && (
                             <Link
-                              href="/forgot-password"
+                              href={`/forgot-password?email=${encodeURIComponent(
+                                (form.getValues("email") ?? "").trim().toLowerCase()
+                              )}`}
                               className="underline underline-offset-4 hover:opacity-80"
                             >
                               Forgot password? →
@@ -228,7 +214,7 @@ export default function RegisterPage() {
                           <FormControl>
                             <Input
                               autoComplete="name"
-                              placeholder="Tulya Jain"
+                              placeholder="Alex Morgan"
                               className="min-h-[48px]"
                               {...field}
                             />
@@ -244,11 +230,11 @@ export default function RegisterPage() {
                       render={({ field }) => (
                         <FormItem className="space-y-1.5">
                           <FormLabel className="text-[13px] font-semibold text-foreground">
-                            Specialty
+                            What do you do?
                           </FormLabel>
                           <FormControl>
                             <Input
-                              placeholder="Product Designer"
+                              placeholder="e.g. Web Developer, Designer"
                               className="min-h-[48px]"
                               {...field}
                             />
@@ -265,13 +251,13 @@ export default function RegisterPage() {
                     render={({ field }) => (
                       <FormItem className="space-y-1.5">
                         <FormLabel className="text-[13px] font-semibold text-foreground">
-                          Work Email
+                          Email
                         </FormLabel>
                         <FormControl>
                           <Input
                             type="email"
                             autoComplete="email"
-                            placeholder="you@studio.com"
+                            placeholder="name@example.com"
                             className="min-h-[48px]"
                             {...field}
                           />
@@ -281,69 +267,71 @@ export default function RegisterPage() {
                     )}
                   />
 
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <FormField
-                      control={form.control}
-                      name="password"
-                      render={({ field }) => (
-                        <FormItem className="space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <FormLabel className="text-[13px] font-semibold text-foreground">
-                              Password
-                            </FormLabel>
-                            <button
-                              type="button"
-                              onClick={() => setShowPassword((prev) => !prev)}
-                              aria-label={
-                                showPassword
-                                  ? "Hide passwords"
-                                  : "Show passwords"
-                              }
-                              className="text-muted-foreground transition-colors hover:text-foreground"
-                            >
-                              {showPassword ? (
-                                <EyeOff className="h-3.5 w-3.5" />
-                              ) : (
-                                <Eye className="h-3.5 w-3.5" />
-                              )}
-                            </button>
-                          </div>
-                          <FormControl>
-                            <Input
-                              type={showPassword ? "text" : "password"}
-                              autoComplete="new-password"
-                              placeholder="8+ chars, A–Z, 0–9"
-                              className="min-h-[48px]"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="confirmPassword"
-                      render={({ field }) => (
-                        <FormItem className="space-y-1.5">
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem className="space-y-1.5">
+                        <div className="flex items-center justify-between">
                           <FormLabel className="text-[13px] font-semibold text-foreground">
-                            Confirm
+                            Password
                           </FormLabel>
-                          <FormControl>
-                            <Input
-                              type={showPassword ? "text" : "password"}
-                              autoComplete="new-password"
-                              placeholder="Re-enter"
-                              className="min-h-[48px]"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                            aria-label={
+                              showPassword
+                                ? "Hide passwords"
+                                : "Show passwords"
+                            }
+                            className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                          >
+                            {showPassword ? (
+                              <>
+                                <EyeOff className="h-3.5 w-3.5" /> Hide
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="h-3.5 w-3.5" /> Show
+                              </>
+                            )}
+                          </button>
+                        </div>
+                        <FormControl>
+                          <Input
+                            type={showPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            placeholder="Create a strong password"
+                            className="min-h-[48px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="confirmPassword"
+                    render={({ field }) => (
+                      <FormItem className="space-y-1.5">
+                        <FormLabel className="text-[13px] font-semibold text-foreground">
+                          Confirm Password
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type={showPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            placeholder="Re-enter your password"
+                            className="min-h-[48px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
                   <PasswordStrengthChecklist password={watchedPassword} />
 
@@ -355,11 +343,11 @@ export default function RegisterPage() {
                     {form.formState.isSubmitting ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        Sending 6-digit code...
+                        Sending code...
                       </>
                     ) : (
                       <>
-                        Continue &amp; send code
+                        Register via email
                         <ArrowRight className="h-4 w-4" />
                       </>
                     )}
@@ -417,7 +405,8 @@ export default function RegisterPage() {
                     <span className="font-semibold text-foreground">
                       {pendingEmail}
                     </span>
-                    . Valid for <strong className="text-foreground">5 minutes</strong> (max 3 attempts).
+                    . Valid for <strong className="text-foreground">5 minutes</strong>{" "}
+                    (max 3 attempts).
                   </p>
                 </div>
               </div>

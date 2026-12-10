@@ -49,7 +49,7 @@ const UserSchema = new Schema<IUser>(
     },
     roleTitle: {
       type: String,
-      default: "Freelance developer",
+      default: "",
       trim: true,
       maxlength: 80,
     },
