@@ -20,7 +20,7 @@ import {
   saveOnboardingProfileAction,
   type OnboardingProfileDTO,
 } from "@/actions/onboarding";
-import { logoutAction } from "@/actions/auth";
+import { logoutSessionAction } from "@/actions/auth";
 import { onboardingSchema, type OnboardingInput } from "@/schemas/auth";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -78,6 +78,17 @@ export function OnboardingWizard({
   const [customService, setCustomService] = React.useState("");
   const [roughNotes, setRoughNotes] = React.useState("");
   const [aiPolishing, setAiPolishing] = React.useState(false);
+  const [signingOut, setSigningOut] = React.useState(false);
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await logoutSessionAction();
+    } finally {
+      window.location.assign("/login");
+    }
+  }
 
   const defaultExperience = EXPERIENCE_LEVELS.includes(
     initialProfile.experienceLevel
@@ -252,14 +263,14 @@ export function OnboardingWizard({
 
           <div className="flex items-center gap-2.5">
             <ThemeToggle />
-            <form action={logoutAction}>
-              <button
-                type="submit"
-                className="rounded-full border border-border px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:border-destructive/50 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                Sign out
-              </button>
-            </form>
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+              className="rounded-full border border-border px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:border-destructive/50 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            >
+              {signingOut ? "Signing out..." : "Sign out"}
+            </button>
           </div>
         </header>
 

@@ -115,6 +115,7 @@ export async function createTaskAction(
     revalidatePath(`/projects/${projectId}`);
     revalidatePath("/projects");
     revalidatePath(`/clients/${project.clientId.toString()}`);
+    revalidatePath("/reports");
     revalidatePath("/dashboard");
 
     return {
@@ -200,6 +201,7 @@ export async function updateTaskAction(
     revalidatePath(`/projects/${pid}`);
     revalidatePath("/projects");
     revalidatePath("/clients");
+    revalidatePath("/reports");
     revalidatePath("/dashboard");
 
     return {
@@ -292,6 +294,7 @@ export async function reorderTasksAction(
     revalidatePath(`/projects/${parsed.data.projectId}`);
     revalidatePath("/projects");
     revalidatePath(`/clients/${project.clientId.toString()}`);
+    revalidatePath("/reports");
     revalidatePath("/dashboard");
 
     return { success: true, data: { progress } };
@@ -334,6 +337,7 @@ export async function deleteTaskAction(
     revalidatePath(`/projects/${pid}`);
     revalidatePath("/projects");
     revalidatePath("/clients");
+    revalidatePath("/reports");
     revalidatePath("/dashboard");
 
     return { success: true, data: { progress } };

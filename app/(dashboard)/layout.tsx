@@ -14,7 +14,7 @@ export default async function DashboardLayout({
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
-    redirect("/login");
+    redirect(session?.user ? "/login?stale=1" : "/login");
   }
 
   await connectDB();
@@ -23,7 +23,7 @@ export default async function DashboardLayout({
     .lean();
 
   if (!dbUser) {
-    redirect("/login");
+    redirect("/login?stale=1");
   }
 
   if (dbUser.onboardingCompleted === false) {

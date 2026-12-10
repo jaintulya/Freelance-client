@@ -355,6 +355,8 @@ export async function createProjectAction(
     revalidatePath("/projects");
     revalidatePath("/clients");
     revalidatePath(`/clients/${parsed.data.clientId}`);
+    revalidatePath("/payments");
+    revalidatePath("/reports");
     revalidatePath("/dashboard");
 
     return { success: true, data: { id: created._id.toString() } };
@@ -441,6 +443,8 @@ export async function updateProjectAction(
     revalidatePath(`/projects/${projectId}`);
     revalidatePath("/clients");
     revalidatePath(`/clients/${parsed.data.clientId}`);
+    revalidatePath("/payments");
+    revalidatePath("/reports");
     revalidatePath("/dashboard");
 
     return { success: true, data: { id: projectId } };
@@ -494,6 +498,8 @@ export async function updateProjectStatusAction(
     revalidatePath(`/projects/${projectId}`);
     revalidatePath("/clients");
     revalidatePath(`/clients/${previous.clientId.toString()}`);
+    revalidatePath("/payments");
+    revalidatePath("/reports");
     revalidatePath("/dashboard");
 
     return { success: true, data: { id: projectId } };
@@ -535,6 +541,8 @@ export async function deleteProjectAction(
     revalidatePath("/projects");
     revalidatePath("/clients");
     revalidatePath(`/clients/${existing.clientId.toString()}`);
+    revalidatePath("/payments");
+    revalidatePath("/reports");
     revalidatePath("/dashboard");
 
     return {

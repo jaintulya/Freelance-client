@@ -32,7 +32,11 @@ export const authConfig: NextAuthConfig = {
         return false; // Redirects to /login?callbackUrl=...
       }
 
-      if (AUTH_ROUTES.includes(pathname) && isLoggedIn) {
+      if (
+        AUTH_ROUTES.includes(pathname) &&
+        isLoggedIn &&
+        nextUrl.searchParams.get("stale") !== "1"
+      ) {
         const destination =
           auth?.user?.onboardingCompleted === false
             ? "/onboarding"

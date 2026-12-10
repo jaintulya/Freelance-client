@@ -10,7 +10,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { loginSchema, type LoginInput } from "@/schemas/auth";
-import { loginAction } from "@/actions/auth";
+import { loginAction, logoutSessionAction } from "@/actions/auth";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,12 +29,20 @@ function LoginFormInner() {
   const searchParams = useSearchParams();
   const prefersReducedMotion = useReducedMotion();
   const rawCallback = searchParams.get("callbackUrl") || "/dashboard";
+  const isStale = searchParams.get("stale") === "1";
   const callbackUrl =
     rawCallback.startsWith("/") && !rawCallback.startsWith("//")
       ? rawCallback
       : "/dashboard";
-  const [serverError, setServerError] = React.useState<string | null>(null);
+  const [serverError, setServerError] = React.useState<string | null>(
+    isStale ? "Your previous session expired. Please sign in again." : null
+  );
   const [showPassword, setShowPassword] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!isStale) return;
+    void logoutSessionAction();
+  }, [isStale]);
 
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),

@@ -37,7 +37,7 @@ export async function GET(
     const projectId = new mongoose.Types.ObjectId(id);
 
     const [userDoc, projectDoc, paymentDocs] = await Promise.all([
-      User.findById(userId).select("name email roleTitle").lean(),
+      User.findById(userId).select("name email roleTitle studioName").lean(),
       Project.findOne({ _id: projectId, userId })
         .populate("clientId", "name company email phone")
         .lean(),
@@ -87,7 +87,9 @@ export async function GET(
       invoiceNumber,
       issuedAt: new Date().toISOString(),
       freelancer: {
-        name: userDoc?.name ?? session.user.name ?? "Freelancer",
+        name: userDoc?.studioName
+          ? `${userDoc.name} · ${userDoc.studioName}`
+          : userDoc?.name ?? session.user.name ?? "Freelancer",
         email: userDoc?.email ?? session.user.email ?? "",
         roleTitle: userDoc?.roleTitle ?? "Freelancer",
       },

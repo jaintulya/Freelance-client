@@ -399,6 +399,9 @@ export async function createClientAction(
     });
 
     revalidatePath("/clients");
+    revalidatePath("/projects");
+    revalidatePath("/payments");
+    revalidatePath("/reports");
     revalidatePath("/dashboard");
 
     return { success: true, data: { id: created._id.toString() } };
@@ -466,6 +469,9 @@ export async function updateClientAction(
 
     revalidatePath("/clients");
     revalidatePath(`/clients/${clientId}`);
+    revalidatePath("/projects");
+    revalidatePath("/payments");
+    revalidatePath("/reports");
     revalidatePath("/dashboard");
 
     return { success: true, data: { id: updated._id.toString() } };
@@ -527,6 +533,9 @@ export async function deleteClientAction(
     await Client.deleteOne({ _id: targetId, userId });
 
     revalidatePath("/clients");
+    revalidatePath("/projects");
+    revalidatePath("/payments");
+    revalidatePath("/reports");
     revalidatePath("/dashboard");
 
     return {

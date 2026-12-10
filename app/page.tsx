@@ -4,7 +4,9 @@ import { auth } from "@/lib/auth";
 export default async function HomePage() {
   const session = await auth();
   if (session?.user) {
-    redirect("/dashboard");
+    redirect(
+      session.user.onboardingCompleted === false ? "/onboarding" : "/dashboard"
+    );
   }
   redirect("/login");
 }

@@ -37,6 +37,7 @@ function revalidateProjectRoutes(projectId: string, clientId?: string) {
   if (clientId) {
     revalidatePath(`/clients/${clientId}`);
   }
+  revalidatePath("/reports");
   revalidatePath("/dashboard");
 }
 

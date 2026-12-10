@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { logoutAction } from "@/actions/auth";
+import { logoutSessionAction } from "@/actions/auth";
 import {
   BarChart3,
   Coins,
@@ -153,15 +153,22 @@ export function SidebarUserFooter({
   previewOnly?: boolean;
 }) {
   const initials = getInitials(user.name, user.email);
+  const [signingOut, setSigningOut] = React.useState(false);
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
     if (previewOnly) {
       toast("Sign out preview", {
         description: "In the live workspace this ends the Vault session cleanly.",
       });
       return;
     }
-    void logoutAction();
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await logoutSessionAction();
+    } finally {
+      window.location.assign("/login");
+    }
   };
 
   if (collapsed) {
@@ -175,10 +182,11 @@ export function SidebarUserFooter({
         </div>
         <button
           type="button"
-          onClick={handleSignOut}
+          disabled={signingOut}
+          onClick={() => void handleSignOut()}
           aria-label="Sign out"
           title="Sign out"
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
         >
           <LogOut className="h-3.5 w-3.5" />
         </button>
@@ -230,10 +238,11 @@ export function SidebarUserFooter({
         )}
         <button
           type="button"
-          onClick={handleSignOut}
+          disabled={signingOut}
+          onClick={() => void handleSignOut()}
           aria-label="Sign out"
           title="Sign out"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
         >
           <LogOut className="h-3.5 w-3.5" />
         </button>

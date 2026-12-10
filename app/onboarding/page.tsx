@@ -21,7 +21,7 @@ export default async function OnboardingPage({
 
   const profileResult = await getOnboardingProfileAction();
   if (!profileResult.success) {
-    redirect("/login");
+    redirect("/login?stale=1");
   }
 
   if (profileResult.data.onboardingCompleted && !isEditMode) {

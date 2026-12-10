@@ -453,6 +453,11 @@ export async function loginWithGoogleTokenAction(
   }
 }
 
+export async function logoutSessionAction(): Promise<{ ok: true }> {
+  await signOut({ redirect: false });
+  return { ok: true };
+}
+
 export async function logoutAction(): Promise<void> {
   await signOut({ redirect: false });
   redirect("/login");

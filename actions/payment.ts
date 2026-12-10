@@ -38,6 +38,7 @@ function revalidatePaymentRoutes(projectId: string, clientId: string) {
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/clients");
   revalidatePath(`/clients/${clientId}`);
+  revalidatePath("/reports");
   revalidatePath("/dashboard");
 }
 

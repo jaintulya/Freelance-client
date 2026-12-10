@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { logoutAction } from "@/actions/auth";
+import { logoutSessionAction } from "@/actions/auth";
 import { getInitials } from "@/lib/utils";
 import type { UserDTO } from "@/types";
 
@@ -20,8 +20,13 @@ export function UserMenu({ user }: { user: UserDTO }) {
   const [signingOut, setSigningOut] = React.useState(false);
 
   async function handleSignOut() {
+    if (signingOut) return;
     setSigningOut(true);
-    await logoutAction();
+    try {
+      await logoutSessionAction();
+    } finally {
+      window.location.assign("/login");
+    }
   }
 
   return (
