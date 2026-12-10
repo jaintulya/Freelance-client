@@ -50,10 +50,8 @@ Manage clients, contracted projects, Kanban tasks and milestones, deliverable re
 │   ├── tasks/                # @dnd-kit Kanban board & Upcoming/Overdue views
 │   └── ui/                   # Reusable shadcn/ui primitives
 ├── lib/                      # DB connection, Auth.js config, aggregation & domain helpers
-├── models/                   # Mongoose schemas (User, Client, Project, Task, Deliverable, Payment)
+├── models/                   # Mongoose schemas (User, EmailOtp, Client, Project, Task, Deliverable, Payment, Activity)
 ├── schemas/                  # Shared Zod validation schemas (client + server)
-├── scripts/
-│   └── seed.ts               # Idempotent seed script (5 clients, 10 projects + tasks/deliverables/payments)
 ├── types/                    # Shared DTOs & ActionResult interfaces
 └── middleware.ts             # Edge-safe session guard protecting dashboard routes
 ```
@@ -135,21 +133,14 @@ Generate a strong secret on macOS/Linux/Git Bash with:
 openssl rand -base64 32
 ```
 
-### 3. Install & Seed Demo Data
-The idempotent seed script resets and populates data for the demo freelancer account (**`riya@freelanceflow.dev`** / **`Freelance123!`**) with **5 clients**, **10 projects**, tasks & milestones, deliverables with review history, and multi-month payments:
+### 3. Install & Run Locally
 
 ```bash
 npm install
-npm run seed
-```
-
-### 4. Run Locally
-
-```bash
 npm run dev
 ```
 
-Visit [http://localhost:3000](http://localhost:3000) and sign in with **`riya@freelanceflow.dev`** / **`Freelance123!`** (or use the **"Fill demo credentials"** shortcut on `/login`), or register a fresh isolated freelancer account at `/register`.
+Visit [http://localhost:3000](http://localhost:3000) to sign in with Google, register a verified email account with 6-digit OTP, complete `/onboarding`, and enter your private FreelanceFlow Vault.
 
 ---
 
@@ -157,12 +148,11 @@ Visit [http://localhost:3000](http://localhost:3000) and sign in with **`riya@fr
 
 | Script | Description |
 | :--- | :--- |
-| `npm run dev` | Start Next.js development server with Turbopack |
+| `npm run dev` | Start Next.js development server |
 | `npm run build` | Create optimized production build |
 | `npm run start` | Run the production server |
 | `npm run lint` | Run Next.js ESLint checks |
 | `npm run typecheck` | Run TypeScript strict check (`tsc --noEmit`) |
-| `npm run seed` | Seed MongoDB with demo user, 5 clients, 10 projects, tasks, deliverables, and payments |
 
 ---
 
