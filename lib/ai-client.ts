@@ -53,17 +53,19 @@ async function callOpenAiJson(
   return content;
 }
 
-async function callGeminiJson(
+const DEFAULT_GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
+
+async function requestGeminiModel(
   apiKey: string,
+  model: string,
   systemPrompt: string,
   userPrompt: string
-): Promise<string> {
-  const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+): Promise<Response> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent`;
 
-  const res = await fetch(endpoint, {
+  return fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -85,11 +87,35 @@ async function callGeminiJson(
       },
     }),
   });
+}
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
+async function callGeminiJson(
+  apiKey: string,
+  systemPrompt: string,
+  userPrompt: string
+): Promise<string> {
+  const customModel = process.env.GEMINI_MODEL?.trim();
+  const candidates = customModel ? [customModel] : DEFAULT_GEMINI_MODELS;
+
+  let res: Response | null = null;
+  let lastErrText = "";
+
+  for (const model of candidates) {
+    res = await requestGeminiModel(apiKey, model, systemPrompt, userPrompt);
+    if (res.ok) {
+      break;
+    }
+    lastErrText = await res.text().catch(() => "");
+    if (res.status !== 404) {
+      throw new Error(
+        `Gemini request failed (${res.status}): ${lastErrText.slice(0, 200)}`
+      );
+    }
+  }
+
+  if (!res || !res.ok) {
     throw new Error(
-      `Gemini request failed (${res.status}): ${errText.slice(0, 200)}`
+      `Gemini request failed (${res?.status ?? 500}): ${lastErrText.slice(0, 200)}`
     );
   }
 
