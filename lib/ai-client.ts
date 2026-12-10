@@ -13,47 +13,85 @@ function stripJsonFences(raw: string): string {
   return match ? match[1].trim() : trimmed;
 }
 
+function delayMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function formatGeminiErrorMessage(status: number, rawBody: string): string {
+  if (status === 503 || status === 502 || status === 504) {
+    return "AI models are experiencing high demand right now. Please try again in a few seconds.";
+  }
+  if (status === 429) {
+    return "AI rate limit reached temporarily. Please wait a few seconds and try again.";
+  }
+  if (status === 401 || status === 403) {
+    return "AI API key was rejected or lacks permission. Check GEMINI_API_KEY in .env.local.";
+  }
+  try {
+    const parsed = JSON.parse(rawBody) as { error?: { message?: string } };
+    if (parsed.error?.message) {
+      return `AI request failed (${status}): ${parsed.error.message.slice(0, 180)}`;
+    }
+  } catch {
+    // plain text fallback below
+  }
+  return `AI request failed (${status}). Please try again.`;
+}
+
 async function callOpenAiJson(
   apiKey: string,
   systemPrompt: string,
   userPrompt: string
 ): Promise<string> {
   const model = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini";
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.3,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-    }),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 18_000);
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    throw new Error(
-      `OpenAI request failed (${res.status}): ${errText.slice(0, 200)}`
-    );
-  }
+  try {
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.3,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+      }),
+    });
 
-  const json = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const content = json.choices?.[0]?.message?.content;
-  if (!content) {
-    throw new Error("OpenAI returned an empty response.");
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(formatGeminiErrorMessage(res.status, errText));
+    }
+
+    const json = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const content = json.choices?.[0]?.message?.content;
+    if (!content) {
+      throw new Error("OpenAI returned an empty response.");
+    }
+    return content;
+  } finally {
+    clearTimeout(timer);
   }
-  return content;
 }
 
-const DEFAULT_GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
+const DEFAULT_GEMINI_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3-flash-preview",
+  "gemini-flash-lite-latest",
+  "gemini-3.1-flash-lite",
+];
+
+const RETRYABLE_STATUSES = new Set([404, 429, 500, 502, 503, 504]);
 
 async function requestGeminiModel(
   apiKey: string,
@@ -65,28 +103,36 @@ async function requestGeminiModel(
     model
   )}:generateContent`;
 
-  return fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey,
-    },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: systemPrompt }],
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 11_000);
+
+  try {
+    return await fetch(endpoint, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
       },
-      contents: [
-        {
-          role: "user",
-          parts: [{ text: userPrompt }],
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemPrompt }],
         },
-      ],
-      generationConfig: {
-        temperature: 0.3,
-        responseMimeType: "application/json",
-      },
-    }),
-  });
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: userPrompt }],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.3,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function callGeminiJson(
@@ -95,28 +141,58 @@ async function callGeminiJson(
   userPrompt: string
 ): Promise<string> {
   const customModel = process.env.GEMINI_MODEL?.trim();
-  const candidates = customModel ? [customModel] : DEFAULT_GEMINI_MODELS;
+  const candidates = customModel
+    ? [customModel, ...DEFAULT_GEMINI_MODELS.filter((m) => m !== customModel)]
+    : DEFAULT_GEMINI_MODELS;
 
   let res: Response | null = null;
+  let lastStatus = 500;
   let lastErrText = "";
 
-  for (const model of candidates) {
-    res = await requestGeminiModel(apiKey, model, systemPrompt, userPrompt);
-    if (res.ok) {
-      break;
-    }
-    lastErrText = await res.text().catch(() => "");
-    if (res.status !== 404) {
-      throw new Error(
-        `Gemini request failed (${res.status}): ${lastErrText.slice(0, 200)}`
-      );
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
+    try {
+      res = await requestGeminiModel(apiKey, model, systemPrompt, userPrompt);
+      if (res.ok) {
+        break;
+      }
+
+      lastStatus = res.status;
+      lastErrText = await res.text().catch(() => "");
+
+      // Transient overload / rate limit: brief retry on primary before falling back
+      if (i === 0 && (res.status === 503 || res.status === 429)) {
+        await delayMs(400);
+        res = await requestGeminiModel(apiKey, model, systemPrompt, userPrompt);
+        if (res.ok) {
+          break;
+        }
+        lastStatus = res.status;
+        lastErrText = await res.text().catch(() => "");
+      }
+
+      if (!RETRYABLE_STATUSES.has(res.status)) {
+        throw new Error(formatGeminiErrorMessage(res.status, lastErrText));
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        lastStatus = 504;
+        lastErrText = "Request timed out";
+        continue;
+      }
+      if (i === candidates.length - 1) {
+        throw err;
+      }
+      if (err instanceof Error && err.message.startsWith("AI ")) {
+        throw err;
+      }
+      lastStatus = 503;
+      lastErrText = err instanceof Error ? err.message : "";
     }
   }
 
   if (!res || !res.ok) {
-    throw new Error(
-      `Gemini request failed (${res?.status ?? 500}): ${lastErrText.slice(0, 200)}`
-    );
+    throw new Error(formatGeminiErrorMessage(lastStatus, lastErrText));
   }
 
   const json = (await res.json()) as {

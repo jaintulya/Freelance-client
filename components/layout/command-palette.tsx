@@ -161,6 +161,18 @@ export function CommandPalette() {
         },
       },
       {
+        id: "act-vaulta",
+        group: "Actions",
+        label: "Search with Vaulta AI (Search only)",
+        subtitle: "Look up clients, project rates, paid totals & due balances",
+        keywords: "ai vaulta search clients projects rates due assistant",
+        icon: Sparkles,
+        onSelect: () => {
+          setOpen(false);
+          window.dispatchEvent(new CustomEvent("open-vaulta-ai"));
+        },
+      },
+      {
         id: "act-sound",
         group: "Actions",
         label: muted ? "Unmute Vault coin chime" : "Mute Vault coin chime",

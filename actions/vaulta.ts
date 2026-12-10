@@ -16,8 +16,97 @@ import {
   vaultaQuestionSchema,
   vaultaResponseSchema,
   type VaultaResponseDTO,
-} from "@/schemas/auth";
+  type VaultaViewRecord,
+} from "@/schemas/vaulta";
 import type { ActionResult } from "@/types";
+
+function toIsoDay(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+/** Deterministic search fallback when upstream LLM endpoints experience 503/429 high demand. */
+function buildLocalSearchFallback(params: {
+  question: string;
+  clientSummaries: Array<{
+    id: string;
+    name: string;
+    company: string;
+    projectsCount: number;
+    billed: string;
+    paid: string;
+    pendingPayout: string;
+  }>;
+  projectSummaries: Array<{
+    id: string;
+    title: string;
+    client: string;
+    status: string;
+    agreedFee: string;
+    paidAmount: string;
+    pendingPayout: string;
+  }>;
+  totals: {
+    totalClients: number;
+    totalProjects: number;
+    totalAgreedFees: string;
+    totalEarnedAllTime: string;
+    totalPendingPayout: string;
+  };
+}): VaultaResponseDTO {
+  const tokens = params.question
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((t) => t.length >= 2);
+
+  const matchedProjects = params.projectSummaries.filter((p) =>
+    tokens.some(
+      (t) =>
+        p.title.toLowerCase().includes(t) ||
+        p.client.toLowerCase().includes(t) ||
+        p.status.toLowerCase().includes(t)
+    )
+  );
+
+  const matchedClients = params.clientSummaries.filter((c) =>
+    tokens.some(
+      (t) =>
+        c.name.toLowerCase().includes(t) || c.company.toLowerCase().includes(t)
+    )
+  );
+
+  const viewRecords: VaultaViewRecord[] = [
+    ...matchedClients.slice(0, 3).map((c) => ({
+      kind: "client" as const,
+      title: c.company ? `${c.name} (${c.company})` : c.name,
+      subtitle: `${c.projectsCount} projects · Paid ${c.paid} · Due ${c.pendingPayout}`,
+      metric: c.billed,
+      href: `/clients/${c.id}`,
+    })),
+    ...(matchedProjects.length > 0 ? matchedProjects : params.projectSummaries)
+      .slice(0, 4)
+      .map((p) => ({
+        kind: "project" as const,
+        title: p.title,
+        subtitle: `${p.client} · Paid ${p.paidAmount} · Due ${p.pendingPayout}`,
+        metric: p.agreedFee,
+        href: `/projects/${p.id}`,
+      })),
+  ].slice(0, 6);
+
+  return {
+    answer: `Search-Only Ledger Summary: You have ${params.totals.totalClients} clients and ${params.totals.totalProjects} projects totaling ${params.totals.totalAgreedFees} agreed, ${params.totals.totalEarnedAllTime} paid, and ${params.totals.totalPendingPayout} due.`,
+    highlights: [
+      `Total Agreed: ${params.totals.totalAgreedFees}`,
+      `Total Paid: ${params.totals.totalEarnedAllTime}`,
+      `Remaining Due: ${params.totals.totalPendingPayout}`,
+    ],
+    viewRecords,
+    followUps: [
+      "Show all my clients, projects, paid & due amounts",
+      "How much payout is due and from which clients?",
+    ],
+  };
+}
 
 export async function askVaultaAction(
   input: unknown
@@ -34,7 +123,7 @@ export async function askVaultaAction(
       success: false,
       error:
         parsed.error.issues[0]?.message ??
-        "Ask a question about your clients, projects, or payouts.",
+        "Ask a question to search your clients, projects, rates, or payouts.",
     };
   }
 
@@ -68,7 +157,10 @@ export async function askVaultaAction(
       User.findById(userId)
         .select("name roleTitle studioName preferredCurrency typicalProjectRate")
         .lean(),
-      Client.find({ userId }).select("name company email").lean(),
+      Client.find({ userId })
+        .select("name company email phone")
+        .sort({ createdAt: -1 })
+        .lean(),
       Project.find({ userId })
         .select(
           "title clientId status priority progress budget agreedAmount startDate deadline"
@@ -97,7 +189,6 @@ export async function askVaultaAction(
         c.company ? `${c.name} (${c.company})` : c.name,
       ])
     );
-
     const projectNameMap = new Map(
       projectsDocs.map((p) => [p._id.toString(), p.title])
     );
@@ -135,6 +226,7 @@ export async function askVaultaAction(
     const projectSummaries = projectsDocs.map((proj) => {
       const pid = proj._id.toString();
       const cid = proj.clientId.toString();
+      const cName = clientNameMap.get(cid) ?? "Client";
       const paid = paidByProject.get(pid) ?? 0;
       const summary = computePaymentSummary(
         proj.agreedAmount,
@@ -174,20 +266,23 @@ export async function askVaultaAction(
       clientTotals.set(cid, currentClientStats);
 
       return {
+        id: pid,
         title: proj.title,
-        client: clientNameMap.get(cid) ?? "Client",
+        client: cName,
         status: proj.status,
         priority: proj.priority,
         progressPercent: proj.progress,
+        startDate: toIsoDay(new Date(proj.startDate)),
         deadline: formatDate(proj.deadline),
         overdue: isOverdue,
+        budget: fmt(proj.budget),
         agreedFee: fmt(proj.agreedAmount),
         paidAmount: fmt(paid),
         pendingPayout: fmt(summary.outstandingAmount),
       };
     });
 
-    const clientSummaries = clientsDocs.slice(0, 20).map((c) => {
+    const clientSummaries = clientsDocs.slice(0, 30).map((c) => {
       const cid = c._id.toString();
       const stats = clientTotals.get(cid) ?? {
         projects: 0,
@@ -196,7 +291,10 @@ export async function askVaultaAction(
         outstanding: 0,
       };
       return {
+        id: cid,
         name: c.name,
+        email: c.email,
+        phone: c.phone || "",
         company: c.company || "",
         projectsCount: stats.projects,
         billed: fmt(stats.agreed),
@@ -272,6 +370,7 @@ export async function askVaultaAction(
         studioName: userDoc?.studioName || "",
         roleTitle: userDoc?.roleTitle || "",
         currency,
+        typicalProjectRate: userDoc?.typicalProjectRate || "",
       },
       totals: {
         totalClients: clientsDocs.length,
@@ -292,7 +391,7 @@ export async function askVaultaAction(
         deliverableCounts,
       },
       clients: clientSummaries,
-      projects: projectSummaries.slice(0, 25),
+      projects: projectSummaries.slice(0, 30),
       overdueTasks,
       upcoming7DaysTasks,
       deliverablesNeedingAttention,
@@ -300,14 +399,15 @@ export async function askVaultaAction(
     };
 
     const systemPrompt = [
-      'You are "Vaulta", the private AI ledger assistant inside FreelanceFlow ("The Vault").',
-      "You answer questions exclusively from the user's verified LIVE_LEDGER_SNAPSHOT JSON provided below.",
+      'You are "Vaulta", a strictly SEARCH-ONLY (read-only) AI assistant inside FreelanceFlow.',
+      "You answer search queries and summarize data exclusively from LIVE_LEDGER_SNAPSHOT.",
       "Rules:",
-      "1. NEVER invent or guess numbers, client names, project titles, dates, or payouts not present in LIVE_LEDGER_SNAPSHOT.",
-      "2. Mirror the user's language naturally (clear English or friendly Hinglish if they ask in Hindi/Hinglish).",
-      "3. Be concise, direct, and helpful (2-5 clear sentences in 'answer', plus 2-4 crisp bullet 'highlights' with key figures, and 2-3 useful 'followUps' questions).",
-      "4. Respond ONLY with valid JSON matching:",
-      '{ "answer": "...", "highlights": ["..."], "followUps": ["..."] }',
+      "1. NEVER invent numbers, client names, emails, project titles, rates, or payouts not present in LIVE_LEDGER_SNAPSHOT.",
+      "2. SEARCH ONLY: You cannot create, add, edit, or delete any clients, projects, rates, tasks, or payments. If the user asks you to add/create/update/delete anything, clearly state that Vaulta AI is Search-Only and tell them which page button (+ Add client / + New project / Record payment / Settings) to use, while showing any matching existing records.",
+      "3. Mirror the user's language naturally (clear English or friendly Hinglish).",
+      "4. Populate 'viewRecords' (up to 6 items) with clickable hrefs ('/clients/<id>', '/projects/<id>', '/payments', or '/settings') showing agreed fees, paid totals, and due balances.",
+      "5. Respond ONLY with valid JSON matching:",
+      '{ "answer": "...", "highlights": ["..."], "viewRecords": [{ "kind": "client|project|payment|rate", "title": "...", "subtitle": "...", "metric": "...", "href": "/projects/..." }], "followUps": ["..."] }',
     ].join("\n");
 
     const historyText =
@@ -319,16 +419,30 @@ export async function askVaultaAction(
 
     const userPrompt = [
       `LIVE_LEDGER_SNAPSHOT:\n${JSON.stringify(ledgerSnapshot)}`,
-      `${historyText}Current User Question: ${parsed.data.question}`,
+      `${historyText}Current Search Query: ${parsed.data.question}`,
     ].join("\n\n");
 
-    const response = await generateValidatedAiJson(
-      systemPrompt,
-      userPrompt,
-      vaultaResponseSchema
-    );
+    let reply: VaultaResponseDTO;
+    try {
+      reply = await generateValidatedAiJson(
+        systemPrompt,
+        userPrompt,
+        vaultaResponseSchema
+      );
+    } catch (aiErr) {
+      if (aiErr instanceof AiConfigError) {
+        throw aiErr;
+      }
+      console.warn("askVaultaAction search fallback engaged:", aiErr);
+      reply = buildLocalSearchFallback({
+        question: parsed.data.question,
+        clientSummaries,
+        projectSummaries,
+        totals: ledgerSnapshot.totals,
+      });
+    }
 
-    return { success: true, data: response };
+    return { success: true, data: reply };
   } catch (err) {
     if (err instanceof AiConfigError) {
       return { success: false, error: err.message };
@@ -339,7 +453,7 @@ export async function askVaultaAction(
       error:
         err instanceof Error
           ? err.message
-          : "Vaulta could not answer right now. Please try again.",
+          : "Vaulta could not complete your search right now. Please try again.",
     };
   }
 }

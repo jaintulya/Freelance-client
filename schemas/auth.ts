@@ -169,30 +169,6 @@ export const aiPolishProfileOutputSchema = z.object({
   bio: z.string().min(20).max(800),
 });
 
-export const vaultaQuestionSchema = z.object({
-  question: z
-    .string()
-    .trim()
-    .min(2, "Ask a question about your clients, projects, or payouts")
-    .max(500, "Keep your question under 500 characters"),
-  history: z
-    .array(
-      z.object({
-        role: z.enum(["user", "assistant"]),
-        content: z.string().max(1200),
-      })
-    )
-    .max(8)
-    .optional()
-    .default([]),
-});
-
-export const vaultaResponseSchema = z.object({
-  answer: z.string().min(1).max(1800),
-  highlights: z.array(z.string().max(160)).max(4).optional().default([]),
-  followUps: z.array(z.string().max(100)).max(3).optional().default([]),
-});
-
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.input<typeof registerSchema>;
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
@@ -206,4 +182,3 @@ export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 export type OnboardingInput = z.infer<typeof onboardingSchema>;
 export type AiPolishProfileOutput = z.infer<typeof aiPolishProfileOutputSchema>;
-export type VaultaResponseDTO = z.infer<typeof vaultaResponseSchema>;

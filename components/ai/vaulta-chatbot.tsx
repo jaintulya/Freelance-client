@@ -1,9 +1,11 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUp,
+  ArrowUpRight,
   Loader2,
   MessageSquareText,
   RotateCcw,
@@ -12,21 +14,23 @@ import {
 } from "lucide-react";
 import { askVaultaAction } from "@/actions/vaulta";
 import { cn } from "@/lib/utils";
+import type { VaultaViewRecord } from "@/schemas/vaulta";
 
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
   highlights?: string[];
+  viewRecords?: VaultaViewRecord[];
   followUps?: string[];
   isError?: boolean;
 }
 
 const STARTER_QUESTIONS = [
-  "How many clients and active projects do I have?",
-  "How much total payout is pending & from which clients?",
+  "Show all my clients, projects, paid & due amounts",
+  "How much total payout is due & from which clients?",
   "Any overdue tasks or upcoming deadlines this week?",
-  "Kitna total earn hua aur is month kitna aaya?",
+  "Kitna total earn hua aur kitna due baki hai?",
 ];
 
 export function VaultaChatbot({ userName }: { userName?: string }) {
@@ -50,8 +54,19 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
         setOpen(false);
       }
     };
+    const onOpenEvent = (e: Event) => {
+      const custom = e as CustomEvent<{ preset?: string }>;
+      setOpen(true);
+      if (custom.detail?.preset) {
+        setInput(custom.detail.preset);
+      }
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("open-vaulta-ai", onOpenEvent);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("open-vaulta-ai", onOpenEvent);
+    };
   }, [open]);
 
   React.useEffect(() => {
@@ -107,6 +122,7 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
           role: "assistant",
           content: res.data.answer,
           highlights: res.data.highlights,
+          viewRecords: res.data.viewRecords,
           followUps: res.data.followUps,
         },
       ]);
@@ -128,7 +144,7 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
         {open && (
           <motion.section
             key="vaulta-panel"
-            aria-label="Vaulta AI Ledger Assistant"
+            aria-label="Vaulta AI Search-Only Assistant"
             initial={
               prefersReducedMotion
                 ? false
@@ -141,7 +157,7 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
                 : { opacity: 0, y: 14, scale: 0.96 }
             }
             transition={{ duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }}
-            className="mb-3 flex h-[490px] max-h-[72vh] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[22px] border border-[var(--border-gold)] bg-card/95 shadow-[0_28px_72px_rgba(0,0,0,0.52)] backdrop-blur-xl"
+            className="mb-3 flex h-[500px] max-h-[72vh] w-[min(410px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[22px] border border-[var(--border-gold)] bg-card/95 shadow-[0_28px_72px_rgba(0,0,0,0.52)] backdrop-blur-xl"
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-border bg-background/70 px-4 py-3.5">
@@ -158,11 +174,11 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
                       Vaulta
                     </h2>
                     <span className="inline-flex items-center gap-1 rounded-full border border-primary/35 bg-primary/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-primary">
-                      Live Ledger
+                      Search Only
                     </span>
                   </div>
                   <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                    Ask anything about clients &amp; payouts
+                    Search clients, projects, rates &amp; due
                   </p>
                 </div>
               </div>
@@ -182,7 +198,7 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  aria-label="Close Vaulta assistant"
+                  aria-label="Close Vaulta AI search assistant"
                   className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
                 >
                   <X className="h-4 w-4" />
@@ -200,18 +216,22 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
                 <div className="space-y-4">
                   <div className="rounded-[16px] border border-[var(--border-gold-soft)] bg-background/60 p-3.5">
                     <p className="text-sm font-medium text-foreground">
-                      Hey {firstName} — I&apos;m <strong className="text-primary">Vaulta</strong>.
+                      Hey {firstName} — I&apos;m <strong className="text-primary">Vaulta</strong>{" "}
+                      <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                        (Search Only)
+                      </span>
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      Ask me in English or Hinglish about your live client count,
-                      active projects, pending payouts, overdue tasks, or
-                      monthly earnings.
+                      I&apos;m read-only for search: ask in English or Hinglish
+                      to look up existing clients, project rates, paid totals,
+                      remaining due, or deadlines. I won&apos;t add or modify any
+                      records.
                     </p>
                   </div>
 
                   <div className="space-y-2">
                     <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                      Quick questions
+                      Quick search queries
                     </p>
                     <div className="flex flex-col gap-1.5">
                       {STARTER_QUESTIONS.map((q) => (
@@ -238,12 +258,12 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
                   >
                     <div
                       className={cn(
-                        "max-w-[88%] rounded-[16px] px-3.5 py-2.5 leading-relaxed",
+                        "max-w-[92%] rounded-[16px] px-3.5 py-2.5 leading-relaxed",
                         msg.role === "user"
-                          ? "bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] font-medium text-[#17140D]"
+                          ? "max-w-[85%] bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] font-medium text-[#17140D]"
                           : msg.isError
                             ? "border border-destructive/40 bg-destructive/10 text-destructive"
-                            : "border border-border bg-background/70 text-foreground"
+                            : "w-full border border-border bg-background/70 text-foreground"
                       )}
                     >
                       <p className="whitespace-pre-line">{msg.content}</p>
@@ -257,6 +277,49 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
                             </li>
                           ))}
                         </ul>
+                      )}
+
+                      {msg.viewRecords && msg.viewRecords.length > 0 && (
+                        <div className="mt-2.5 grid gap-1.5 border-t border-border/70 pt-2.5">
+                          {msg.viewRecords.map((rec, idx) => {
+                            const card = (
+                              <div className="flex items-center justify-between gap-2 rounded-[12px] border border-border bg-card/85 px-3 py-2 transition-colors hover:border-[var(--border-gold-soft)]">
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-primary">
+                                      {rec.kind}
+                                    </span>
+                                    <p className="truncate text-xs font-semibold text-foreground">
+                                      {rec.title}
+                                    </p>
+                                  </div>
+                                  {rec.subtitle && (
+                                    <p className="truncate text-[11px] text-muted-foreground">
+                                      {rec.subtitle}
+                                    </p>
+                                  )}
+                                </div>
+                                <div className="flex shrink-0 items-center gap-1.5">
+                                  {rec.metric && (
+                                    <span className="font-mono text-[11px] font-medium text-primary">
+                                      {rec.metric}
+                                    </span>
+                                  )}
+                                  {rec.href && (
+                                    <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />
+                                  )}
+                                </div>
+                              </div>
+                            );
+                            return rec.href && rec.href.startsWith("/") ? (
+                              <Link key={idx} href={rec.href}>
+                                {card}
+                              </Link>
+                            ) : (
+                              <div key={idx}>{card}</div>
+                            );
+                          })}
+                        </div>
                       )}
                     </div>
 
@@ -282,7 +345,7 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
               {loading && (
                 <div className="inline-flex items-center gap-2 rounded-[14px] border border-border bg-background/70 px-3.5 py-2 text-xs text-muted-foreground">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                  Checking your live Vault ledger...
+                  Searching your live records...
                 </div>
               )}
             </div>
@@ -297,14 +360,14 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask Vaulta (e.g. payout baki?)..."
+                placeholder="Search only (clients, projects, due)..."
                 disabled={loading}
                 className="min-w-0 flex-1 rounded-full border border-border bg-card/80 px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={loading || input.trim().length < 2}
-                aria-label="Send question to Vaulta"
+                aria-label="Search with Vaulta"
                 className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] text-[#17140D] shadow-[0_6px_16px_-6px_rgba(217,184,118,0.7)] transition-transform hover:scale-105 disabled:pointer-events-none disabled:opacity-45"
               >
                 <ArrowUp className="h-4 w-4" />
@@ -319,7 +382,7 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        aria-label={open ? "Close Vaulta AI assistant" : "Open Vaulta AI assistant"}
+        aria-label={open ? "Close Vaulta AI search" : "Open Vaulta AI search"}
         className={cn(
           "group ml-auto flex cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2.5 shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-all hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           open
@@ -337,7 +400,7 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
         <span className="text-left leading-tight">
           <span className="block text-xs font-semibold">Vaulta AI</span>
           <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
-            {open ? "Minimize" : "Ask ledger"}
+            {open ? "Minimize" : "Search only"}
           </span>
         </span>
       </button>
