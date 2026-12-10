@@ -138,6 +138,7 @@ export function GoldCoinHero({
   return (
     <div
       ref={containerRef}
+      data-cursor="default"
       aria-hidden="true"
       className={cn(
         "relative flex items-center justify-center select-none",

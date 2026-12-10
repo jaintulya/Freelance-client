@@ -48,6 +48,11 @@ export function CustomVaultCursor() {
         return;
       }
 
+      if (target.closest("[data-cursor='default']")) {
+        setMode("default");
+        return;
+      }
+
       const customLabeled = target.closest<HTMLElement>("[data-cursor-label]");
       if (customLabeled?.dataset.cursorLabel) {
         setLabel(customLabeled.dataset.cursorLabel);
