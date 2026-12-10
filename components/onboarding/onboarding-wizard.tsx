@@ -12,11 +12,9 @@ import {
   Check,
   Loader2,
   Plus,
-  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  aiPolishOnboardingProfileAction,
   saveOnboardingProfileAction,
   type OnboardingProfileDTO,
 } from "@/actions/onboarding";
@@ -76,8 +74,6 @@ export function OnboardingWizard({
   const prefersReducedMotion = useReducedMotion();
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [customService, setCustomService] = React.useState("");
-  const [roughNotes, setRoughNotes] = React.useState("");
-  const [aiPolishing, setAiPolishing] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
 
   async function handleSignOut() {
@@ -100,7 +96,7 @@ export function OnboardingWizard({
     resolver: zodResolver(onboardingSchema),
     defaultValues: {
       name: initialProfile.name || "",
-      roleTitle: initialProfile.roleTitle || "Full-Stack Freelancer",
+      roleTitle: initialProfile.roleTitle || "",
       studioName: initialProfile.studioName || "",
       services:
         initialProfile.services.length > 0 ? initialProfile.services : [],
@@ -161,57 +157,6 @@ export function OnboardingWizard({
     }
     form.setValue("services", [...current, cleaned], { shouldValidate: true });
     setCustomService("");
-  }
-
-  async function handleAiPolish() {
-    if (roughNotes.trim().length < 10) {
-      toast.error(
-        "Type a quick sentence about what you build first (at least 10 characters)."
-      );
-      return;
-    }
-    setAiPolishing(true);
-    try {
-      const result = await aiPolishOnboardingProfileAction({
-        roughWorkNotes: roughNotes,
-        preferredCurrency: selectedCurrency,
-      });
-
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-
-      form.setValue("roleTitle", result.data.roleTitle, {
-        shouldValidate: true,
-      });
-      if (
-        result.data.studioNameSuggestion &&
-        !form.getValues("studioName").trim()
-      ) {
-        form.setValue("studioName", result.data.studioNameSuggestion, {
-          shouldValidate: true,
-        });
-      }
-      if (result.data.services.length > 0) {
-        form.setValue("services", result.data.services, {
-          shouldValidate: true,
-        });
-      }
-      if (result.data.typicalProjectRate) {
-        form.setValue("typicalProjectRate", result.data.typicalProjectRate, {
-          shouldValidate: true,
-        });
-      }
-      form.setValue("bio", result.data.bio, { shouldValidate: true });
-
-      toast.success("AI draft applied", {
-        description:
-          "Review your title, services, and bio below before saving.",
-      });
-    } finally {
-      setAiPolishing(false);
-    }
   }
 
   async function onSubmit(values: OnboardingInput) {
@@ -305,51 +250,6 @@ export function OnboardingWizard({
             </p>
           </div>
 
-          {/* Optional AI Bio Assist Card */}
-          <section className="rounded-[20px] border border-[var(--border-gold-soft)] bg-card/60 p-5 sm:p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-              <div className="flex-1 space-y-2">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-primary" />
-                  <label
-                    htmlFor="ai-rough-notes"
-                    className="font-mono text-[11px] uppercase tracking-[0.14em] text-primary"
-                  >
-                    Optional AI Studio Assist
-                  </label>
-                </div>
-                <Textarea
-                  id="ai-rough-notes"
-                  rows={2}
-                  value={roughNotes}
-                  onChange={(e) => setRoughNotes(e.target.value)}
-                  placeholder="Describe your freelance work in a sentence or two (e.g. I build Next.js SaaS MVPs, Stripe billing, and design systems for seed founders)"
-                  className="min-h-[68px] resize-none bg-background/70"
-                />
-              </div>
-
-              <Button
-                type="button"
-                variant="outline"
-                disabled={aiPolishing}
-                onClick={handleAiPolish}
-                className="h-11 shrink-0 gap-2 rounded-[14px] border-[var(--border-gold-soft)] px-5 font-semibold"
-              >
-                {aiPolishing ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                    Polishing...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4 text-primary" />
-                    Polish with AI
-                  </>
-                )}
-              </Button>
-            </div>
-          </section>
-
           {/* Main Onboarding Form */}
           <section className="vault-surface rounded-[24px] border border-border p-6 shadow-[0_24px_64px_rgba(0,0,0,0.28)] sm:p-9">
             <Form {...form}>
@@ -378,7 +278,7 @@ export function OnboardingWizard({
                         </FormLabel>
                         <FormControl>
                           <Input
-                            placeholder="Riya Shah"
+                            placeholder="Alex Morgan"
                             className="min-h-[48px]"
                             {...field}
                           />
@@ -394,11 +294,11 @@ export function OnboardingWizard({
                     render={({ field }) => (
                       <FormItem className="space-y-2">
                         <FormLabel className="text-[13px] font-semibold">
-                          Primary Specialty
+                          What do you do?
                         </FormLabel>
                         <FormControl>
                           <Input
-                            placeholder="Full-Stack Product Engineer"
+                            placeholder="e.g. Web Developer, UI Designer"
                             className="min-h-[48px]"
                             {...field}
                           />
@@ -421,7 +321,7 @@ export function OnboardingWizard({
                         </FormLabel>
                         <FormControl>
                           <Input
-                            placeholder="Shah Digital Studio"
+                            placeholder="Northstar Studio"
                             className="min-h-[48px]"
                             {...field}
                           />
@@ -479,7 +379,7 @@ export function OnboardingWizard({
                               addCustomService();
                             }
                           }}
-                          placeholder="Add another specialty (e.g. Webflow)"
+                          placeholder="Add another service (e.g. Webflow)"
                           className="h-10 text-sm"
                         />
                         <Button

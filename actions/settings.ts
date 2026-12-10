@@ -3,10 +3,17 @@
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { auth, signOut } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
+import { Activity } from "@/models/Activity";
+import { Client } from "@/models/Client";
+import { Deliverable } from "@/models/Deliverable";
+import { EmailOtp } from "@/models/EmailOtp";
+import { Payment } from "@/models/Payment";
+import { Project } from "@/models/Project";
+import { Task } from "@/models/Task";
 import { User, type AuthProviderKind } from "@/models/User";
-import { changePasswordSchema } from "@/schemas/auth";
+import { changePasswordSchema, deleteAccountSchema } from "@/schemas/auth";
 import type { OnboardingProfileDTO } from "@/actions/onboarding";
 import type { ActionResult } from "@/types";
 
@@ -151,6 +158,59 @@ export async function updatePasswordInSettingsAction(
     return {
       success: false,
       error: "Unable to update password right now. Please try again.",
+    };
+  }
+}
+
+export async function deleteAccountAction(
+  input: unknown
+): Promise<ActionResult<{ redirectTo: string }>> {
+  const userId = await getAuthenticatedUserId();
+  if (!userId) {
+    return { success: false, error: "Unauthorized. Please sign in again." };
+  }
+
+  const parsed = deleteAccountSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error:
+        parsed.error.issues[0]?.message ??
+        "Type DELETE exactly to confirm permanent account deletion.",
+    };
+  }
+
+  try {
+    await connectDB();
+    const objectId = new mongoose.Types.ObjectId(userId);
+    const user = await User.findById(objectId).select("email").lean();
+
+    if (!user) {
+      return { success: false, error: "Account not found." };
+    }
+
+    await Promise.all([
+      Activity.deleteMany({ userId: objectId }),
+      Task.deleteMany({ userId: objectId }),
+      Deliverable.deleteMany({ userId: objectId }),
+      Payment.deleteMany({ userId: objectId }),
+      Project.deleteMany({ userId: objectId }),
+      Client.deleteMany({ userId: objectId }),
+      EmailOtp.deleteMany({ email: user.email }),
+    ]);
+
+    await User.findByIdAndDelete(objectId);
+    await signOut({ redirect: false });
+
+    return {
+      success: true,
+      data: { redirectTo: "/login?deleted=1" },
+    };
+  } catch (err) {
+    console.error("deleteAccountAction error:", err);
+    return {
+      success: false,
+      error: "Unable to delete your account right now. Please try again.",
     };
   }
 }

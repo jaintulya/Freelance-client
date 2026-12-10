@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  AlertTriangle,
   Check,
   Eye,
   EyeOff,
@@ -13,16 +14,14 @@ import {
   LogOut,
   Plus,
   ShieldCheck,
-  Sparkles,
+  Trash2,
   UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { logoutSessionAction } from "@/actions/auth";
+import { saveOnboardingProfileAction } from "@/actions/onboarding";
 import {
-  aiPolishOnboardingProfileAction,
-  saveOnboardingProfileAction,
-} from "@/actions/onboarding";
-import {
+  deleteAccountAction,
   updatePasswordInSettingsAction,
   type SettingsPageDataDTO,
 } from "@/actions/settings";
@@ -94,10 +93,10 @@ export function SettingsView({
     initialData.authProviders
   );
   const [customService, setCustomService] = React.useState("");
-  const [roughNotes, setRoughNotes] = React.useState("");
-  const [aiPolishing, setAiPolishing] = React.useState(false);
   const [showPasswords, setShowPasswords] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = React.useState("");
+  const [deletingAccount, setDeletingAccount] = React.useState(false);
 
   const defaultExperience = EXPERIENCE_LEVELS.includes(
     initialData.experienceLevel
@@ -109,7 +108,7 @@ export function SettingsView({
     resolver: zodResolver(onboardingSchema),
     defaultValues: {
       name: initialData.name || "",
-      roleTitle: initialData.roleTitle || "Full-Stack Freelancer",
+      roleTitle: initialData.roleTitle || "",
       studioName: initialData.studioName || "",
       services: initialData.services ?? [],
       experienceLevel: defaultExperience,
@@ -184,57 +183,6 @@ export function SettingsView({
     setCustomService("");
   }
 
-  async function handleAiPolish() {
-    if (roughNotes.trim().length < 10) {
-      toast.error(
-        "Type a brief sentence about your freelance work first (at least 10 characters)."
-      );
-      return;
-    }
-    setAiPolishing(true);
-    try {
-      const result = await aiPolishOnboardingProfileAction({
-        roughWorkNotes: roughNotes,
-        preferredCurrency: selectedCurrency,
-      });
-
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-
-      profileForm.setValue("roleTitle", result.data.roleTitle, {
-        shouldValidate: true,
-      });
-      if (
-        result.data.studioNameSuggestion &&
-        !profileForm.getValues("studioName").trim()
-      ) {
-        profileForm.setValue("studioName", result.data.studioNameSuggestion, {
-          shouldValidate: true,
-        });
-      }
-      if (result.data.services.length > 0) {
-        profileForm.setValue("services", result.data.services, {
-          shouldValidate: true,
-        });
-      }
-      if (result.data.typicalProjectRate) {
-        profileForm.setValue(
-          "typicalProjectRate",
-          result.data.typicalProjectRate,
-          { shouldValidate: true }
-        );
-      }
-      profileForm.setValue("bio", result.data.bio, { shouldValidate: true });
-      toast.success("AI draft applied", {
-        description: "Review your updated fields below before saving.",
-      });
-    } finally {
-      setAiPolishing(false);
-    }
-  }
-
   async function onSaveProfile(values: OnboardingInput) {
     const result = await saveOnboardingProfileAction(values);
     if (!result.success) {
@@ -282,6 +230,34 @@ export function SettingsView({
       await logoutSessionAction();
     } finally {
       window.location.assign("/login");
+    }
+  }
+
+  async function handleDeleteAccount(e: React.FormEvent) {
+    e.preventDefault();
+    if (deletingAccount) return;
+
+    if (deleteConfirmText.trim() !== "DELETE") {
+      toast.error("Type DELETE in uppercase to confirm account deletion.");
+      return;
+    }
+
+    setDeletingAccount(true);
+    try {
+      const result = await deleteAccountAction({
+        confirmText: deleteConfirmText.trim(),
+      });
+      if (!result.success) {
+        toast.error(result.error);
+        setDeletingAccount(false);
+        return;
+      }
+
+      toast.success("Account permanently deleted.");
+      window.location.assign(result.data.redirectTo);
+    } catch {
+      toast.error("Unable to delete account right now.");
+      setDeletingAccount(false);
     }
   }
 
@@ -333,51 +309,6 @@ export function SettingsView({
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6">
-          <Card className="border-[var(--border-gold-soft)]">
-            <CardContent className="p-5 sm:p-6">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-                <div className="flex-1 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-primary" />
-                    <label
-                      htmlFor="settings-ai-notes"
-                      className="font-mono text-[11px] uppercase tracking-[0.14em] text-primary"
-                    >
-                      Optional AI Studio Assist
-                    </label>
-                  </div>
-                  <Textarea
-                    id="settings-ai-notes"
-                    rows={2}
-                    value={roughNotes}
-                    onChange={(e) => setRoughNotes(e.target.value)}
-                    placeholder="Briefly describe your work to refresh your specialty, services, and bio with Gemini..."
-                    className="min-h-[64px] resize-none bg-background/70"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={aiPolishing}
-                  onClick={handleAiPolish}
-                  className="h-11 shrink-0 gap-2 border-[var(--border-gold-soft)]"
-                >
-                  {aiPolishing ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                      Polishing...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4 text-primary" />
-                      Polish with AI
-                    </>
-                  )}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
           <Card>
             <CardHeader>
               <CardTitle>Studio identity &amp; rates</CardTitle>
@@ -399,7 +330,7 @@ export function SettingsView({
                         <FormItem>
                           <FormLabel>Your Name</FormLabel>
                           <FormControl>
-                            <Input placeholder="Tulya Jain" {...field} />
+                            <Input placeholder="Alex Morgan" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -410,10 +341,10 @@ export function SettingsView({
                       name="roleTitle"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Primary Specialty</FormLabel>
+                          <FormLabel>What do you do?</FormLabel>
                           <FormControl>
                             <Input
-                              placeholder="Full-Stack Developer"
+                              placeholder="e.g. Web Developer, UI Designer"
                               {...field}
                             />
                           </FormControl>
@@ -428,7 +359,7 @@ export function SettingsView({
                         <FormItem>
                           <FormLabel>Studio / Business Name</FormLabel>
                           <FormControl>
-                            <Input placeholder="Optional" {...field} />
+                            <Input placeholder="Acme Studio (optional)" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -622,6 +553,72 @@ export function SettingsView({
               </Form>
             </CardContent>
           </Card>
+
+          <Card className="border-destructive/35 bg-destructive/[0.03]">
+            <CardHeader>
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-destructive/35 bg-destructive/10 text-destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                </div>
+                <div>
+                  <CardTitle className="text-destructive">
+                    Delete account permanently
+                  </CardTitle>
+                  <CardDescription className="mt-1">
+                    Permanently erases your profile, clients, projects, tasks,
+                    deliverables, payment records, and activity history. This
+                    action cannot be undone.
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={(e) => void handleDeleteAccount(e)}
+                className="max-w-md space-y-4"
+              >
+                <div className="space-y-2">
+                  <label
+                    htmlFor="delete-confirm-input"
+                    className="block font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground"
+                  >
+                    Type <span className="font-bold text-destructive">DELETE</span>{" "}
+                    to confirm
+                  </label>
+                  <Input
+                    id="delete-confirm-input"
+                    type="text"
+                    autoComplete="off"
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    placeholder="DELETE"
+                    className="border-destructive/35 focus-visible:ring-destructive"
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  variant="destructive"
+                  disabled={
+                    deleteConfirmText.trim() !== "DELETE" || deletingAccount
+                  }
+                  className="gap-2"
+                >
+                  {deletingAccount ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Deleting permanently...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="h-4 w-4" />
+                      Delete account permanently
+                    </>
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="security" className="space-y-6">
@@ -700,7 +697,7 @@ export function SettingsView({
                     />
                   )}
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-4">
                     <FormField
                       control={passwordForm.control}
                       name="newPassword"
@@ -712,15 +709,19 @@ export function SettingsView({
                               <button
                                 type="button"
                                 onClick={() => setShowPasswords((prev) => !prev)}
-                                className="text-muted-foreground hover:text-foreground"
+                                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                                 aria-label={
                                   showPasswords ? "Hide passwords" : "Show passwords"
                                 }
                               >
                                 {showPasswords ? (
-                                  <EyeOff className="h-3.5 w-3.5" />
+                                  <>
+                                    <EyeOff className="h-3.5 w-3.5" /> Hide
+                                  </>
                                 ) : (
-                                  <Eye className="h-3.5 w-3.5" />
+                                  <>
+                                    <Eye className="h-3.5 w-3.5" /> Show
+                                  </>
                                 )}
                               </button>
                             )}
@@ -729,7 +730,7 @@ export function SettingsView({
                             <Input
                               type={showPasswords ? "text" : "password"}
                               autoComplete="new-password"
-                              placeholder="8+ chars, A–Z, 0–9"
+                              placeholder="Create a strong password"
                               {...field}
                             />
                           </FormControl>
@@ -748,7 +749,7 @@ export function SettingsView({
                             <Input
                               type={showPasswords ? "text" : "password"}
                               autoComplete="new-password"
-                              placeholder="Re-enter password"
+                              placeholder="Re-enter your new password"
                               {...field}
                             />
                           </FormControl>
@@ -781,6 +782,72 @@ export function SettingsView({
                   </div>
                 </form>
               </Form>
+            </CardContent>
+          </Card>
+
+          <Card className="border-destructive/35 bg-destructive/[0.03]">
+            <CardHeader>
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-destructive/35 bg-destructive/10 text-destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                </div>
+                <div>
+                  <CardTitle className="text-destructive">
+                    Delete account permanently
+                  </CardTitle>
+                  <CardDescription className="mt-1">
+                    Permanently erases your profile, clients, projects, tasks,
+                    deliverables, payment records, and activity history. This
+                    action cannot be undone.
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={(e) => void handleDeleteAccount(e)}
+                className="max-w-md space-y-4"
+              >
+                <div className="space-y-2">
+                  <label
+                    htmlFor="delete-confirm-input"
+                    className="block font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground"
+                  >
+                    Type <span className="font-bold text-destructive">DELETE</span>{" "}
+                    to confirm
+                  </label>
+                  <Input
+                    id="delete-confirm-input"
+                    type="text"
+                    autoComplete="off"
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    placeholder="DELETE"
+                    className="border-destructive/35 focus-visible:ring-destructive"
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  variant="destructive"
+                  disabled={
+                    deleteConfirmText.trim() !== "DELETE" || deletingAccount
+                  }
+                  className="gap-2"
+                >
+                  {deletingAccount ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Deleting permanently...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="h-4 w-4" />
+                      Delete account permanently
+                    </>
+                  )}
+                </Button>
+              </form>
             </CardContent>
           </Card>
         </TabsContent>
