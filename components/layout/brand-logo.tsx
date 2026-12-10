@@ -15,7 +15,7 @@ const WORDS_CYCLE = [
 const UPPER_POOL = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const NARROW_LOWER_POOL = "fijlrt";
 const WIDE_LOWER_POOL = "abcdeghkmnopqsuvwxyz";
-const REEL_ITEM_HEIGHT = 24;
+const REEL_ITEM_HEIGHT = 28;
 
 function pickSpinGlyph(
   targetChar: string,
@@ -318,10 +318,16 @@ export function BrandLogo({
                 return (
                   <span
                     key={`slot-${cycleState.tick}-${idx}`}
-                    style={{ height: `${REEL_ITEM_HEIGHT}px` }}
+                    style={{
+                      height: `${REEL_ITEM_HEIGHT}px`,
+                      WebkitMaskImage:
+                        "linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)",
+                      maskImage:
+                        "linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)",
+                    }}
                     className={cn(
                       "relative inline-block overflow-hidden align-top",
-                      isGoldChar && isLast && "pr-[2.5px]",
+                      isGoldChar && isLast && "pr-[3px]",
                       isBrand && idx === 9 && "ml-[0.5px]"
                     )}
                   >
@@ -388,16 +394,6 @@ export function BrandLogo({
               })}
             </div>
           )}
-
-          <div className="mt-0.5 flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="h-[1px] w-4 bg-gradient-to-r from-primary to-primary/25 transition-all duration-300 group-hover:w-7"
-            />
-            <span className="font-mono text-[8px] font-medium uppercase tracking-[0.22em] text-muted-foreground transition-colors duration-300 group-hover:text-primary">
-              Client Studio
-            </span>
-          </div>
         </div>
       )}
     </div>
