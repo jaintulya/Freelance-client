@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion, useReducedMotion } from "framer-motion";
@@ -16,6 +15,7 @@ import {
 import { toast } from "sonner";
 import {
   saveOnboardingProfileAction,
+  skipOnboardingAction,
   type OnboardingProfileDTO,
 } from "@/actions/onboarding";
 import { logoutSessionAction } from "@/actions/auth";
@@ -70,11 +70,11 @@ export function OnboardingWizard({
   initialProfile,
   isEditMode = false,
 }: OnboardingWizardProps) {
-  const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [customService, setCustomService] = React.useState("");
   const [signingOut, setSigningOut] = React.useState(false);
+  const [skipping, setSkipping] = React.useState(false);
 
   async function handleSignOut() {
     if (signingOut) return;
@@ -173,8 +173,24 @@ export function OnboardingWizard({
         ? "Studio profile updated"
         : "Your Vault is calibrated and ready"
     );
-    router.push(result.data.redirectTo);
-    router.refresh();
+    window.location.assign(result.data.redirectTo);
+  }
+
+  async function handleSkipOnboarding() {
+    if (skipping) return;
+    setSkipping(true);
+    try {
+      const result = await skipOnboardingAction();
+      if (!result.success) {
+        toast.error(result.error);
+        setSkipping(false);
+        return;
+      }
+      window.location.assign(result.data.redirectTo);
+    } catch {
+      toast.error("Unable to skip setup right now.");
+      setSkipping(false);
+    }
   }
 
   return (
@@ -526,14 +542,27 @@ export function OnboardingWizard({
                   )}
                 />
 
-                {/* Single Gold-Filled CTA */}
+                {/* Gold CTA + optional Skip */}
                 <div className="flex flex-col-reverse items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                    You can update this anytime from Studio Profile
-                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {!isEditMode && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={skipping || form.formState.isSubmitting}
+                        onClick={() => void handleSkipOnboarding()}
+                        className="h-10 px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground hover:text-foreground"
+                      >
+                        {skipping ? "Opening Dashboard..." : "Skip for now →"}
+                      </Button>
+                    )}
+                    <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                      Update anytime in Settings
+                    </p>
+                  </div>
                   <button
                     type="submit"
-                    disabled={form.formState.isSubmitting}
+                    disabled={form.formState.isSubmitting || skipping}
                     className="vault-gold-sheen flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] px-8 font-sans text-[16px] font-bold text-[#17140D] shadow-[0_14px_28px_-14px_rgba(217,184,118,0.65)] transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_32px_-12px_rgba(217,184,118,0.7)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60 sm:w-auto"
                   >
                     {form.formState.isSubmitting ? (

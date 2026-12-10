@@ -239,3 +239,47 @@ export async function saveOnboardingProfileAction(
     };
   }
 }
+
+export async function skipOnboardingAction(): Promise<
+  ActionResult<{ redirectTo: string }>
+> {
+  const userId = await getAuthenticatedUserId();
+  if (!userId) {
+    return { success: false, error: "Unauthorized. Please sign in again." };
+  }
+
+  try {
+    await connectDB();
+    const updated = await User.findByIdAndUpdate(
+      userId,
+      { $set: { onboardingCompleted: true } },
+      { new: true }
+    )
+      .select("name roleTitle")
+      .lean();
+
+    if (!updated) {
+      return { success: false, error: "Account not found." };
+    }
+
+    await unstable_update({
+      user: {
+        name: updated.name,
+        roleTitle: updated.roleTitle,
+        onboardingCompleted: true,
+      },
+    }).catch(() => null);
+
+    revalidatePath("/dashboard");
+    revalidatePath("/onboarding");
+    revalidatePath("/settings");
+
+    return { success: true, data: { redirectTo: "/dashboard" } };
+  } catch (err) {
+    console.error("skipOnboardingAction error:", err);
+    return {
+      success: false,
+      error: "Unable to continue to Dashboard right now. Please try again.",
+    };
+  }
+}
