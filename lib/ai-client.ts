@@ -1,4 +1,4 @@
-import type { ZodSchema } from "zod";
+import type { ZodType, ZodTypeDef } from "zod";
 
 export class AiConfigError extends Error {
   constructor(message: string) {
@@ -138,7 +138,7 @@ async function callGeminiJson(
 export async function generateValidatedAiJson<T>(
   systemPrompt: string,
   userPrompt: string,
-  schema: ZodSchema<T>
+  schema: ZodType<T, ZodTypeDef, unknown>
 ): Promise<T> {
   const openAiKey = process.env.OPENAI_API_KEY?.trim();
   const geminiKey = process.env.GEMINI_API_KEY?.trim();

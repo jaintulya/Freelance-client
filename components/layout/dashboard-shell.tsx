@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Menu } from "lucide-react";
+import { VaultaChatbot } from "@/components/ai/vaulta-chatbot";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { MobileNav } from "@/components/layout/mobile-nav";
@@ -120,7 +121,10 @@ export function DashboardShell({
                     <SidebarNav onNavigate={() => setMobileOpen(false)} />
                   </div>
                 </div>
-                <SidebarUserFooter user={user} />
+                <SidebarUserFooter
+                  user={user}
+                  onNavigate={() => setMobileOpen(false)}
+                />
               </SheetContent>
             </Sheet>
 
@@ -163,6 +167,7 @@ export function DashboardShell({
       </div>
 
       <MobileNav />
+      <VaultaChatbot userName={user.name} />
     </div>
   );
 }
