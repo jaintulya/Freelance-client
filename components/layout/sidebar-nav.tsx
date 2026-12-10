@@ -142,6 +142,7 @@ export function SidebarUserFooter({
   user,
   collapsed = false,
   previewOnly = false,
+  onNavigate,
 }: {
   user: {
     id?: string;
@@ -151,6 +152,7 @@ export function SidebarUserFooter({
   };
   collapsed?: boolean;
   previewOnly?: boolean;
+  onNavigate?: () => void;
 }) {
   const initials = getInitials(user.name, user.email);
   const [signingOut, setSigningOut] = React.useState(false);
@@ -174,12 +176,23 @@ export function SidebarUserFooter({
   if (collapsed) {
     return (
       <div className="flex flex-col items-center gap-2 border-t border-border pt-3">
-        <div
-          title={user.name || user.email || "Freelancer"}
-          className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-primary/50 bg-primary/10 font-display text-[15px] text-primary"
-        >
-          {initials}
-        </div>
+        {previewOnly ? (
+          <div
+            title={user.name || user.email || "Freelancer"}
+            className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-primary/50 bg-primary/10 font-display text-[15px] text-primary"
+          >
+            {initials}
+          </div>
+        ) : (
+          <Link
+            href="/settings"
+            onClick={onNavigate}
+            title={`${user.name || "Freelancer"} · Profile & Settings`}
+            className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-primary/50 bg-primary/10 font-display text-[15px] text-primary transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {initials}
+          </Link>
+        )}
         <button
           type="button"
           disabled={signingOut}
@@ -216,8 +229,9 @@ export function SidebarUserFooter({
           </div>
         ) : (
           <Link
-            href="/onboarding?edit=1"
-            title="Edit studio profile"
+            href="/settings"
+            onClick={onNavigate}
+            title="Profile & Settings"
             className="flex min-w-0 flex-1 items-center gap-3 rounded-[10px] transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <div

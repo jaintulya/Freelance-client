@@ -24,6 +24,10 @@ export default async function OnboardingPage({
     redirect("/login?stale=1");
   }
 
+  if (profileResult.data.onboardingCompleted && isEditMode) {
+    redirect("/settings");
+  }
+
   if (profileResult.data.onboardingCompleted && !isEditMode) {
     redirect("/dashboard");
   }

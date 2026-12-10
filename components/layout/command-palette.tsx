@@ -13,6 +13,7 @@ import {
   Loader2,
   Moon,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Sun,
   UserPlus,
@@ -235,6 +236,18 @@ export function CommandPalette() {
         onSelect: () => {
           setOpen(false);
           router.push("/reports");
+        },
+      },
+      {
+        id: "nav-settings",
+        group: "Navigate",
+        label: "Profile & Settings",
+        subtitle: "Studio bio, currency & password security",
+        keywords: "settings profile password security bio",
+        icon: SlidersHorizontal,
+        onSelect: () => {
+          setOpen(false);
+          router.push("/settings");
         },
       },
       {

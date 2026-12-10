@@ -214,6 +214,7 @@ export async function saveOnboardingProfileAction(
 
     revalidatePath("/dashboard");
     revalidatePath("/onboarding");
+    revalidatePath("/settings");
     revalidatePath("/clients");
     revalidatePath("/projects");
     revalidatePath("/payments");

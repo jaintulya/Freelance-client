@@ -67,9 +67,9 @@ export function UserMenu({ user }: { user: UserDTO }) {
           <span>{user.roleTitle}</span>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href="/onboarding?edit=1" className="cursor-pointer">
+          <Link href="/settings" className="cursor-pointer">
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span>Studio profile</span>
+            <span>Profile &amp; settings</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
