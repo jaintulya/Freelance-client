@@ -3,6 +3,7 @@
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { AuthError } from "next-auth";
+import { redirect } from "next/navigation";
 import { connectDB } from "@/lib/db";
 import { signIn, signOut } from "@/lib/auth";
 import { verifyFirebaseIdToken } from "@/lib/firebase-verify";
@@ -453,5 +454,6 @@ export async function loginWithGoogleTokenAction(
 }
 
 export async function logoutAction(): Promise<void> {
-  await signOut({ redirectTo: "/login" });
+  await signOut({ redirect: false });
+  redirect("/login");
 }
