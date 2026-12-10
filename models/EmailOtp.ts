@@ -1,8 +1,11 @@
 import mongoose, { Schema, model, models, type Model } from "mongoose";
 
+export type OtpPurpose = "register" | "reset-password";
+
 export interface IEmailOtp {
   _id: mongoose.Types.ObjectId;
   email: string;
+  purpose: OtpPurpose;
   name: string;
   roleTitle: string;
   passwordHash: string;
@@ -25,9 +28,15 @@ const EmailOtpSchema = new Schema<IEmailOtp>(
       trim: true,
       index: true,
     },
+    purpose: {
+      type: String,
+      enum: ["register", "reset-password"],
+      default: "register",
+      required: true,
+    },
     name: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
       maxlength: 100,
     },
@@ -39,7 +48,7 @@ const EmailOtpSchema = new Schema<IEmailOtp>(
     },
     passwordHash: {
       type: String,
-      required: true,
+      default: "",
     },
     otpHash: {
       type: String,

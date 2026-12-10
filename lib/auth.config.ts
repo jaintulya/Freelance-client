@@ -7,9 +7,10 @@ const PROTECTED_PREFIXES = [
   "/payments",
   "/reports",
   "/onboarding",
+  "/settings",
 ];
 
-const AUTH_ROUTES = ["/login", "/register"];
+const AUTH_ROUTES = ["/login", "/register", "/forgot-password"];
 
 export const authConfig: NextAuthConfig = {
   pages: {

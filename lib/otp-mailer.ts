@@ -9,18 +9,38 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function buildOtpEmailContent(recipientName: string, otpCode: string) {
+function buildOtpEmailContent(
+  recipientName: string,
+  otpCode: string,
+  purpose: "register" | "reset-password" = "register"
+) {
   const safeName = escapeHtml(recipientName || "Freelancer");
   const safeCode = escapeHtml(otpCode);
 
-  const subject = `${otpCode} is your FreelanceFlow Vault verification code`;
+  const isReset = purpose === "reset-password";
+  const subject = isReset
+    ? `${otpCode} is your FreelanceFlow password reset code`
+    : `${otpCode} is your FreelanceFlow Vault verification code`;
+
+  const heading = isReset
+    ? "Reset your Vault password"
+    : "Confirm your email address";
+
+  const introLine = isReset
+    ? `Hi ${safeName}, enter this 6-digit security code to choose a new FreelanceFlow password:`
+    : `Hi ${safeName}, enter this 6-digit verification code to unlock your new FreelanceFlow workspace:`;
+
   const text = [
     `Hi ${recipientName || "Freelancer"},`,
     "",
-    `Your FreelanceFlow verification code is: ${otpCode}`,
+    isReset
+      ? `Your FreelanceFlow password reset code is: ${otpCode}`
+      : `Your FreelanceFlow verification code is: ${otpCode}`,
     "",
-    "This code expires in 10 minutes. Do not share it with anyone.",
-    "If you did not request this account registration, you can safely ignore this email.",
+    "This code expires in 5 minutes. Do not share it with anyone.",
+    isReset
+      ? "If you did not request a password reset, you can safely ignore this email."
+      : "If you did not request this account registration, you can safely ignore this email.",
   ].join("\n");
 
   const html = `
@@ -30,10 +50,10 @@ function buildOtpEmailContent(recipientName: string, otpCode: string) {
           FreelanceFlow Vault
         </div>
         <h1 style="margin:18px 0 8px;font-size:24px;font-weight:400;color:#F2EEE6;">
-          Confirm your email address
+          ${heading}
         </h1>
         <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#8E8A83;">
-          Hi ${safeName}, enter this 6-digit verification code to unlock your new FreelanceFlow workspace:
+          ${introLine}
         </p>
         <div style="padding:18px;border-radius:14px;border:1px solid #4A4233;background:#211D14;text-align:center;">
           <span style="font-family:monospace;font-size:32px;font-weight:700;letter-spacing:0.28em;color:#D9B876;">
@@ -41,7 +61,7 @@ function buildOtpEmailContent(recipientName: string, otpCode: string) {
           </span>
         </div>
         <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#8E8A83;">
-          This code expires in 10 minutes. If you didn&apos;t request this signup, ignore this email safely.
+          This code expires in 5 minutes (max 3 attempts). If you didn&apos;t request this, ignore this email safely.
         </p>
       </div>
     </div>
@@ -54,10 +74,12 @@ export async function sendOtpVerificationEmail(params: {
   toEmail: string;
   recipientName: string;
   otpCode: string;
+  purpose?: "register" | "reset-password";
 }): Promise<void> {
   const { subject, text, html } = buildOtpEmailContent(
     params.recipientName,
-    params.otpCode
+    params.otpCode,
+    params.purpose ?? "register"
   );
 
   const resendKey = process.env.RESEND_API_KEY?.trim();

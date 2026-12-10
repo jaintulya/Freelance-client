@@ -23,6 +23,7 @@ import {
   verifyRegistrationOtpAction,
 } from "@/actions/auth";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
+import { PasswordStrengthChecklist } from "@/components/auth/password-checklist";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -57,6 +58,8 @@ export default function RegisterPage() {
     },
   });
 
+  const watchedPassword = form.watch("password") ?? "";
+
   React.useEffect(() => {
     if (cooldown <= 0) return;
     const timer = window.setInterval(() => {
@@ -80,7 +83,7 @@ export default function RegisterPage() {
     setOtpCode("");
     setStep("otp");
     toast.success("6-digit verification code sent", {
-      description: `Check the inbox for ${result.data.email}`,
+      description: `Valid for 5 minutes · check ${result.data.email}`,
     });
   }
 
@@ -129,11 +132,15 @@ export default function RegisterPage() {
         return;
       }
       setCooldown(result.data.cooldownSeconds);
-      toast.success("Fresh verification code sent");
+      setOtpCode("");
+      toast.success("Fresh 6-digit verification code sent (valid 5 min)");
     } finally {
       setResendingOtp(false);
     }
   }
+
+  const lowerErr = (serverError ?? "").toLowerCase();
+  const alreadyExistsError = lowerErr.includes("already registered");
 
   return (
     <motion.div
@@ -185,9 +192,27 @@ export default function RegisterPage() {
                   {serverError && (
                     <div
                       role="alert"
-                      className="rounded-[14px] border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+                      className="space-y-1.5 rounded-[14px] border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
                     >
-                      {serverError}
+                      <p>{serverError}</p>
+                      {alreadyExistsError && (
+                        <div className="flex flex-wrap gap-3 pt-0.5 text-xs font-semibold">
+                          <Link
+                            href="/login"
+                            className="underline underline-offset-4 hover:opacity-80"
+                          >
+                            Go to Sign in →
+                          </Link>
+                          {!lowerErr.includes("google") && (
+                            <Link
+                              href="/forgot-password"
+                              className="underline underline-offset-4 hover:opacity-80"
+                            >
+                              Forgot password? →
+                            </Link>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -203,7 +228,7 @@ export default function RegisterPage() {
                           <FormControl>
                             <Input
                               autoComplete="name"
-                              placeholder="Riya Shah"
+                              placeholder="Tulya Jain"
                               className="min-h-[48px]"
                               {...field}
                             />
@@ -287,7 +312,7 @@ export default function RegisterPage() {
                             <Input
                               type={showPassword ? "text" : "password"}
                               autoComplete="new-password"
-                              placeholder="Min. 8 chars"
+                              placeholder="8+ chars, A–Z, 0–9"
                               className="min-h-[48px]"
                               {...field}
                             />
@@ -319,6 +344,8 @@ export default function RegisterPage() {
                       )}
                     />
                   </div>
+
+                  <PasswordStrengthChecklist password={watchedPassword} />
 
                   <button
                     type="submit"
@@ -386,11 +413,11 @@ export default function RegisterPage() {
                 <div className="flex items-start gap-2.5 rounded-[14px] border border-[var(--border-gold-soft)] bg-background/60 px-3.5 py-2.5 text-[13px] text-muted-foreground">
                   <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <p className="leading-relaxed">
-                    Sent a 6-digit verification code to{" "}
+                    Sent a 6-digit code to{" "}
                     <span className="font-semibold text-foreground">
                       {pendingEmail}
                     </span>
-                    . Valid for 10 minutes.
+                    . Valid for <strong className="text-foreground">5 minutes</strong> (max 3 attempts).
                   </p>
                 </div>
               </div>

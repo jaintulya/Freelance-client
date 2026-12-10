@@ -8,6 +8,9 @@ import { verifyOtpLoginAssertion } from "@/lib/otp-assertion";
 import { User } from "@/models/User";
 import { loginSchema } from "@/schemas/auth";
 
+const MAX_PASSWORD_ATTEMPTS = 3;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
+
 export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   ...authConfig,
   providers: [
@@ -27,15 +30,14 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         await connectDB();
         const user = await User.findOne({
           email: parsed.data.email.toLowerCase(),
-        })
-          .select("+passwordHash")
-          .lean();
+        }).select("+passwordHash failedLoginAttempts lockUntil");
 
-        if (!user || !user.passwordHash) {
+        if (!user || !user.passwordHash || user.emailVerified === false) {
           return null;
         }
 
-        if (user.emailVerified === false) {
+        const now = Date.now();
+        if (user.lockUntil && new Date(user.lockUntil).getTime() > now) {
           return null;
         }
 
@@ -44,7 +46,25 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           user.passwordHash
         );
         if (!passwordMatches) {
+          const lockExpired =
+            user.lockUntil && new Date(user.lockUntil).getTime() <= now;
+          const nextAttempts = lockExpired
+            ? 1
+            : (user.failedLoginAttempts ?? 0) + 1;
+
+          user.failedLoginAttempts = nextAttempts;
+          user.lockUntil =
+            nextAttempts >= MAX_PASSWORD_ATTEMPTS
+              ? new Date(now + LOCKOUT_DURATION_MS)
+              : null;
+          await user.save();
           return null;
+        }
+
+        if ((user.failedLoginAttempts ?? 0) > 0 || user.lockUntil) {
+          user.failedLoginAttempts = 0;
+          user.lockUntil = null;
+          await user.save();
         }
 
         return {
@@ -93,6 +113,8 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
             user.firebaseUid = verified.uid;
           }
           user.emailVerified = true;
+          user.failedLoginAttempts = 0;
+          user.lockUntil = null;
           if (!user.avatarUrl && verified.picture) {
             user.avatarUrl = verified.picture;
           }
@@ -138,7 +160,11 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         }
 
         await connectDB();
-        const user = await User.findById(userId).lean();
+        const user = await User.findByIdAndUpdate(
+          userId,
+          { $set: { failedLoginAttempts: 0, lockUntil: null } },
+          { new: true }
+        ).lean();
         if (!user || user.emailVerified === false) {
           return null;
         }

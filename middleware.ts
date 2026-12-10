@@ -11,7 +11,9 @@ export const config = {
     "/payments/:path*",
     "/reports/:path*",
     "/onboarding/:path*",
+    "/settings/:path*",
     "/login",
     "/register",
+    "/forgot-password",
   ],
 };

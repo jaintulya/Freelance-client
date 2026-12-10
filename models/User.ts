@@ -19,6 +19,8 @@ export interface IUser {
   preferredCurrency: string;
   typicalProjectRate: string;
   bio: string;
+  failedLoginAttempts: number;
+  lockUntil: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -110,6 +112,15 @@ const UserSchema = new Schema<IUser>(
       default: "",
       trim: true,
       maxlength: 800,
+    },
+    failedLoginAttempts: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    lockUntil: {
+      type: Date,
+      default: null,
     },
   },
   { timestamps: true }

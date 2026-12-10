@@ -7,12 +7,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { loginSchema, type LoginInput } from "@/schemas/auth";
 import { loginAction, logoutSessionAction } from "@/actions/auth";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
-import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -30,6 +29,7 @@ function LoginFormInner() {
   const prefersReducedMotion = useReducedMotion();
   const rawCallback = searchParams.get("callbackUrl") || "/dashboard";
   const isStale = searchParams.get("stale") === "1";
+  const justReset = searchParams.get("reset") === "1";
   const callbackUrl =
     rawCallback.startsWith("/") && !rawCallback.startsWith("//")
       ? rawCallback
@@ -70,10 +70,10 @@ function LoginFormInner() {
     router.refresh();
   }
 
-  function fillDemoCredentials() {
-    form.setValue("email", "riya@freelanceflow.dev", { shouldValidate: true });
-    form.setValue("password", "Freelance123!", { shouldValidate: true });
-  }
+  const lowerErr = (serverError ?? "").toLowerCase();
+  const showRegisterHint = lowerErr.includes("no account found");
+  const showResetHint =
+    lowerErr.includes("locked") || lowerErr.includes("incorrect password");
 
   return (
     <motion.div
@@ -112,12 +112,40 @@ function LoginFormInner() {
             onSubmit={form.handleSubmit(onSubmit)}
             className="mt-4 space-y-5"
           >
+            {justReset && !serverError && (
+              <div
+                role="status"
+                className="flex items-center gap-2.5 rounded-[14px] border border-[color:var(--positive)]/40 bg-[color:var(--positive)]/10 px-4 py-3 text-sm font-medium text-[color:var(--positive)]"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>
+                  Password updated successfully. Sign in with your new password.
+                </span>
+              </div>
+            )}
+
             {serverError && (
               <div
                 role="alert"
-                className="rounded-[14px] border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+                className="space-y-1.5 rounded-[14px] border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
               >
-                {serverError}
+                <p>{serverError}</p>
+                {showRegisterHint && (
+                  <Link
+                    href="/register"
+                    className="inline-block text-xs font-semibold underline underline-offset-4 hover:opacity-80"
+                  >
+                    Create a free account →
+                  </Link>
+                )}
+                {showResetHint && (
+                  <Link
+                    href="/forgot-password"
+                    className="inline-block text-xs font-semibold underline underline-offset-4 hover:opacity-80"
+                  >
+                    Forgot password? Reset via 6-digit OTP →
+                  </Link>
+                )}
               </div>
             )}
 
@@ -152,18 +180,12 @@ function LoginFormInner() {
                     <FormLabel className="text-[14px] font-semibold text-foreground">
                       Password
                     </FormLabel>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        toast("Studio Account Recovery", {
-                          description:
-                            "Use your password, Continue with Google, or autofill the seeded workspace below to explore the Vault.",
-                        })
-                      }
-                      className="text-[13px] text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    <Link
+                      href="/forgot-password"
+                      className="text-[13px] text-muted-foreground underline underline-offset-4 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      Forgot it?
-                    </button>
+                      Forgot password?
+                    </Link>
                   </div>
                   <FormControl>
                     <div className="relative">
@@ -215,27 +237,7 @@ function LoginFormInner() {
           </form>
         </Form>
 
-        <div className="mt-5 flex items-center justify-between gap-3 rounded-[14px] border border-dashed border-border bg-background/50 px-3.5 py-2.5 text-xs">
-          <div className="min-w-0 truncate text-muted-foreground">
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em]">
-              Demo:
-            </span>{" "}
-            <span className="font-medium text-foreground">
-              riya@freelanceflow.dev
-            </span>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={fillDemoCredentials}
-            className="h-8 shrink-0 px-3 text-xs"
-          >
-            Autofill
-          </Button>
-        </div>
-
-        <p className="mt-5 text-[14px] text-muted-foreground">
+        <p className="mt-6 text-[14px] text-muted-foreground">
           New here?{" "}
           <Link
             href="/register"
@@ -252,9 +254,7 @@ function LoginFormInner() {
 export default function LoginPage() {
   return (
     <Suspense
-      fallback={
-        <Skeleton className="h-[520px] w-full rounded-[24px]" />
-      }
+      fallback={<Skeleton className="h-[520px] w-full rounded-[24px]" />}
     >
       <LoginFormInner />
     </Suspense>
