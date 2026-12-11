@@ -21,6 +21,7 @@ import { OdometerNumber } from "@/components/dashboard/odometer-number";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { GoldSealStamp } from "@/components/projects/gold-seal-stamp";
+import { Shuffle } from "@/components/react-bits/shuffle";
 import { TextLoop } from "@/components/react-bits/text-loop";
 import { GoldCoinHero } from "@/components/three/gold-coin-hero";
 import { cn } from "@/lib/utils";
@@ -315,9 +316,24 @@ export function LandingView() {
                 className="font-display text-[clamp(2.65rem,5.4vw,4.75rem)] font-light leading-[1.03] tracking-[-0.032em] text-foreground"
               >
                 Every client, milestone, and payout kept in{" "}
-                <em className="font-normal italic text-primary">
-                  vaulted order.
-                </em>
+                <Shuffle
+                  tag="em"
+                  text="vaulted order."
+                  effect="flip"
+                  shuffleDirection="up"
+                  duration={0.44}
+                  shuffleTimes={2}
+                  scrambleCharset="VAULTFLOW01"
+                  animationMode="evenodd"
+                  stagger={0.032}
+                  threshold={0}
+                  rootMargin="0px"
+                  triggerOnHover
+                  hoverRadius={70}
+                  textAlign="left"
+                  accentColor="#FFF0C2"
+                  className="font-normal italic text-primary"
+                />
               </h1>
 
               <p
@@ -894,7 +910,23 @@ export function LandingView() {
               <p className="vault-eyebrow text-primary">Enter The Vault</p>
               <h2 className="font-display text-[30px] font-light leading-[1.08] tracking-[-0.02em] text-foreground sm:text-[38px]">
                 Lock your next client season in{" "}
-                <em className="font-normal italic text-primary">one place.</em>
+                <Shuffle
+                  tag="span"
+                  text="one place."
+                  effect="slide"
+                  shuffleDirection="up"
+                  motionBlur
+                  duration={0.45}
+                  shuffleTimes={2}
+                  scrambleCharset="VAULT10"
+                  animationMode="sequence"
+                  stagger={0.035}
+                  rootMargin="-40px"
+                  triggerOnHover
+                  textAlign="left"
+                  accentColor="#FFF0C2"
+                  className="font-normal text-primary"
+                />
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-3">
