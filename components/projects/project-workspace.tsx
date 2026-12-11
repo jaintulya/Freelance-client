@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Calendar,
-  FileDown,
   Mail,
   Pencil,
   Phone,
@@ -16,8 +15,8 @@ import { toast } from "sonner";
 import { updateProjectStatusAction } from "@/actions/project";
 import { ProjectActivityTab } from "@/components/activity/project-activity-tab";
 import { AiProgressDialog } from "@/components/ai/ai-progress-dialog";
-import { AiProposalDialog } from "@/components/ai/ai-proposal-dialog";
 import { ProjectDeliverablesTab } from "@/components/deliverables/project-deliverables-tab";
+import { InvoiceShareControl } from "@/components/invoices/invoice-share-control";
 import { MorphLink } from "@/components/layout/morph-link";
 import { ProjectPaymentsTab } from "@/components/payments/project-payments-tab";
 import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog";
@@ -87,6 +86,9 @@ export function ProjectWorkspace({
     total: tasks.length,
   });
   const [livePaidAmount, setLivePaidAmount] = React.useState(project.paidAmount);
+  const [liveDiscountAmount, setLiveDiscountAmount] = React.useState(() =>
+    payments.reduce((sum, p) => sum + p.discountAmount, 0)
+  );
   const [livePaymentsCount, setLivePaymentsCount] =
     React.useState(paymentsCount);
   const [liveActivitiesCount, setLiveActivitiesCount] = React.useState(
@@ -94,7 +96,6 @@ export function ProjectWorkspace({
   );
   const [editOpen, setEditOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
-  const [aiProposalOpen, setAiProposalOpen] = React.useState(false);
   const [aiProgressOpen, setAiProgressOpen] = React.useState(false);
   const [updatingStatus, setUpdatingStatus] = React.useState(false);
 
@@ -121,8 +122,11 @@ export function ProjectWorkspace({
 
   React.useEffect(() => {
     setLivePaidAmount(project.paidAmount);
+    setLiveDiscountAmount(
+      payments.reduce((sum, p) => sum + p.discountAmount, 0)
+    );
     setLivePaymentsCount(paymentsCount);
-  }, [project.paidAmount, paymentsCount]);
+  }, [project.paidAmount, payments, paymentsCount]);
 
   React.useEffect(() => {
     setLiveActivitiesCount(activities.length);
@@ -131,20 +135,15 @@ export function ProjectWorkspace({
   const liveFinancials = computePaymentSummary(
     project.agreedAmount,
     livePaidAmount,
-    liveStatus
+    liveStatus,
+    liveDiscountAmount
   );
 
   const daysLeft = getDaysRemaining(project.deadline);
   const isActive = !["Completed", "Cancelled"].includes(liveStatus);
   const isOverdue = isActive && daysLeft !== null && daysLeft < 0;
 
-  const paidWidthPct =
-    project.agreedAmount > 0
-      ? Math.min(
-          100,
-          Math.round((liveFinancials.paidAmount / project.agreedAmount) * 100)
-        )
-      : 100;
+  const paidWidthPct = liveFinancials.progressPercent;
 
   async function handleQuickStatus(nextStatus: ProjectStatus) {
     const previous = liveStatus;
@@ -213,12 +212,20 @@ export function ProjectWorkspace({
             </SelectContent>
           </Select>
 
-          <Button asChild variant="outline" size="sm">
-            <a href={`/api/projects/${project.id}/invoice`} download>
-              <FileDown className="h-3.5 w-3.5" />
-              Invoice PDF
-            </a>
-          </Button>
+          <InvoiceShareControl
+            projectId={project.id}
+            projectTitle={project.title}
+            clientName={project.clientName}
+            clientCompany={project.clientCompany}
+            clientEmail={project.clientEmail}
+            clientPhone={project.clientPhone}
+            agreedAmount={project.agreedAmount}
+            paidAmount={liveFinancials.paidAmount}
+            discountAmount={liveFinancials.discountAmount}
+            outstandingAmount={liveFinancials.outstandingAmount}
+            overpaidAmount={liveFinancials.overpaidAmount}
+            buttonLabel="Generate Invoice"
+          />
 
           <Button
             type="button"
@@ -228,16 +235,6 @@ export function ProjectWorkspace({
           >
             <Sparkles className="h-3.5 w-3.5 text-primary" />
             AI Summary
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setAiProposalOpen(true)}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            AI Proposal
           </Button>
 
           <Button
@@ -541,6 +538,12 @@ export function ProjectWorkspace({
               setLivePaidAmount(
                 nextPayments.reduce((sum, item) => sum + item.amount, 0)
               );
+              setLiveDiscountAmount(
+                nextPayments.reduce(
+                  (sum, item) => sum + item.discountAmount,
+                  0
+                )
+              );
               setLivePaymentsCount(nextPayments.length);
             }}
           />
@@ -557,14 +560,6 @@ export function ProjectWorkspace({
           />
         </TabsContent>
       </Tabs>
-
-      <AiProposalDialog
-        open={aiProposalOpen}
-        onOpenChange={setAiProposalOpen}
-        defaultProjectTitle={project.title}
-        defaultClientName={project.clientCompany || project.clientName}
-        defaultRequirements={project.description}
-      />
 
       <AiProgressDialog
         open={aiProgressOpen}

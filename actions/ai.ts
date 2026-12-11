@@ -1,124 +1,23 @@
 "use server";
 
 import mongoose from "mongoose";
-import { auth } from "@/lib/auth";
+import { getCachedUserObjectId } from "@/lib/auth-helpers";
 import { AiConfigError, generateValidatedAiJson } from "@/lib/ai-client";
 import { connectDB } from "@/lib/db";
 import { Deliverable } from "@/models/Deliverable";
 import { Payment } from "@/models/Payment";
 import { Project } from "@/models/Project";
 import { Task } from "@/models/Task";
-import { User } from "@/models/User";
 import {
   progressSummaryOutputSchema,
-  proposalInputSchema,
-  proposalOutputSchema,
   type ProgressSummaryOutputDTO,
-  type ProposalOutputDTO,
 } from "@/schemas/ai";
 import type { ActionResult } from "@/types";
-
-async function getAuthenticatedUserObjectId(): Promise<mongoose.Types.ObjectId | null> {
-  const session = await auth();
-  const rawId = session?.user?.id;
-  if (!rawId || !mongoose.Types.ObjectId.isValid(rawId)) {
-    return null;
-  }
-  return new mongoose.Types.ObjectId(rawId);
-}
-
-export async function generateProposalAction(
-  input: unknown
-): Promise<ActionResult<ProposalOutputDTO>> {
-  const userId = await getAuthenticatedUserObjectId();
-  if (!userId) {
-    return { success: false, error: "Unauthorized. Please sign in again." };
-  }
-
-  const parsed = proposalInputSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      success: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid proposal input.",
-    };
-  }
-
-  try {
-    await connectDB();
-    const freelancer = await User.findById(userId)
-      .select(
-        "name roleTitle studioName services experienceLevel preferredCurrency typicalProjectRate bio"
-      )
-      .lean();
-
-    const defaultCurrency = freelancer?.preferredCurrency || "INR";
-
-    const systemPrompt = [
-      "You are a senior freelance software consultant writing structured project proposals.",
-      "Respond ONLY with valid JSON matching this exact structure:",
-      "{",
-      '  "summary": "2-3 sentence executive pitch tailored to the client",',
-      '  "scope": ["concrete deliverable/feature item 1", "..."],',
-      '  "milestones": [{ "title": "...", "deliverables": "...", "duration": "e.g. Week 1-2" }],',
-      '  "timeline": { "totalDuration": "e.g. 6 weeks", "phases": [{ "phase": "...", "weeks": "Week 1-2", "focus": "..." }] },',
-      `  "priceRange": { "currency": "${defaultCurrency}", "minAmount": 80000, "maxAmount": 120000, "rationale": "..." }`,
-      "}",
-      "Use realistic numeric amounts for priceRange without currency symbols in minAmount/maxAmount.",
-    ].join("\n");
-
-    const studioContextLines = freelancer
-      ? [
-          `Freelancer Name: ${freelancer.studioName || freelancer.name}`,
-          `Specialty: ${freelancer.roleTitle}`,
-          freelancer.services?.length
-            ? `Core Services: ${freelancer.services.join(", ")}`
-            : null,
-          freelancer.experienceLevel
-            ? `Experience: ${freelancer.experienceLevel}`
-            : null,
-          freelancer.typicalProjectRate
-            ? `Typical Rate Band: ${freelancer.typicalProjectRate}`
-            : null,
-          freelancer.bio ? `Studio Bio: ${freelancer.bio}` : null,
-        ].filter(Boolean)
-      : [];
-
-    const userPrompt = [
-      ...studioContextLines,
-      `Client: ${parsed.data.clientName}`,
-      `Project Title: ${parsed.data.projectTitle}`,
-      parsed.data.budgetHint
-        ? `Budget / Pricing Guidance: ${parsed.data.budgetHint}`
-        : `Currency preference: ${defaultCurrency} (unless requirements explicitly request another currency).`,
-      `Requirements:\n${parsed.data.requirements}`,
-    ].join("\n\n");
-
-    const proposal = await generateValidatedAiJson(
-      systemPrompt,
-      userPrompt,
-      proposalOutputSchema
-    );
-
-    return { success: true, data: proposal };
-  } catch (err) {
-    if (err instanceof AiConfigError) {
-      return { success: false, error: err.message };
-    }
-    console.error("generateProposalAction error:", err);
-    return {
-      success: false,
-      error:
-        err instanceof Error
-          ? err.message
-          : "Could not generate structured proposal.",
-    };
-  }
-}
 
 export async function summarizeProgressAction(
   projectId: string
 ): Promise<ActionResult<ProgressSummaryOutputDTO>> {
-  const userId = await getAuthenticatedUserObjectId();
+  const userId = await getCachedUserObjectId();
   if (!userId) {
     return { success: false, error: "Unauthorized. Please sign in again." };
   }
@@ -142,7 +41,7 @@ export async function summarizeProgressAction(
         .select("title description status submissionDate")
         .lean(),
       Payment.find({ userId, projectId: targetId })
-        .select("amount type date")
+        .select("amount discountAmount type date")
         .lean(),
     ]);
 
@@ -158,10 +57,14 @@ export async function summarizeProgressAction(
         : null;
 
     const paidTotal = payments.reduce((sum, p) => sum + p.amount, 0);
+    const discountTotal = payments.reduce(
+      (sum, p) => sum + (p.discountAmount ?? 0),
+      0
+    );
     const outstanding =
       project.status === "Cancelled"
         ? 0
-        : Math.max(0, project.agreedAmount - paidTotal);
+        : Math.max(0, project.agreedAmount - (paidTotal + discountTotal));
 
     const systemPrompt = [
       "You are a concise freelance project status analyst.",
@@ -186,6 +89,7 @@ export async function summarizeProgressAction(
       deadline: project.deadline.toISOString().slice(0, 10),
       agreedAmountINR: project.agreedAmount,
       paidAmountINR: paidTotal,
+      discountAmountINR: discountTotal,
       outstandingAmountINR: outstanding,
       tasks: tasks.map((t) => ({
         title: t.title,

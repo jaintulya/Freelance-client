@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Check,
   Copy,
+  Info,
   Loader2,
   Sparkles,
 } from "lucide-react";
@@ -215,18 +216,40 @@ export function AiProgressDialog({
   projectId,
   projectTitle,
 }: AiProgressDialogProps) {
+  const [infoOpen, setInfoOpen] = React.useState(false);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[620px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-primary" />
-            AI Progress Summary — {projectTitle}
+            <span>AI Progress Summary — {projectTitle}</span>
+            <button
+              type="button"
+              onMouseEnter={() => setInfoOpen(true)}
+              onMouseLeave={() => setInfoOpen(false)}
+              onClick={() => setInfoOpen((prev) => !prev)}
+              aria-label="Free AI tier usage notice"
+              title="Free AI version notice — limits can apply"
+              className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
+            >
+              <Info className="h-3 w-3" />
+            </button>
           </DialogTitle>
           <DialogDescription>
             Server-side progress synthesis from tasks, deliverables, and
             payment totals.
           </DialogDescription>
+          {infoOpen && (
+            <p
+              role="note"
+              className="mt-1 rounded-[12px] border border-[color:var(--border-gold-soft)] bg-background/60 px-3 py-2 text-xs text-muted-foreground"
+            >
+              Uses a free AI tier, so rate limits or busy errors can occur —
+              don&apos;t depend solely on AI.
+            </p>
+          )}
         </DialogHeader>
 
         {open ? (

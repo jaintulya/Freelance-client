@@ -41,11 +41,22 @@ function formatGeminiErrorMessage(status: number, rawBody: string): string {
 async function callOpenAiJson(
   apiKey: string,
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  image?: { base64: string; mimeType: string }
 ): Promise<string> {
   const model = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini";
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 18_000);
+  const timer = setTimeout(() => controller.abort(), 24_000);
+
+  const userContent = image
+    ? [
+        { type: "text", text: userPrompt },
+        {
+          type: "image_url",
+          image_url: { url: `data:${image.mimeType};base64,${image.base64}` },
+        },
+      ]
+    : userPrompt;
 
   try {
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -61,7 +72,7 @@ async function callOpenAiJson(
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
+          { role: "user", content: userContent },
         ],
       }),
     });
@@ -97,14 +108,24 @@ async function requestGeminiModel(
   apiKey: string,
   model: string,
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  image?: { base64: string; mimeType: string }
 ): Promise<Response> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 11_000);
+  const timer = setTimeout(() => controller.abort(), image ? 24_000 : 11_000);
+
+  const userParts: Array<
+    { text: string } | { inlineData: { mimeType: string; data: string } }
+  > = [{ text: userPrompt }];
+  if (image) {
+    userParts.push({
+      inlineData: { mimeType: image.mimeType, data: image.base64 },
+    });
+  }
 
   try {
     return await fetch(endpoint, {
@@ -121,7 +142,7 @@ async function requestGeminiModel(
         contents: [
           {
             role: "user",
-            parts: [{ text: userPrompt }],
+            parts: userParts,
           },
         ],
         generationConfig: {
@@ -138,7 +159,8 @@ async function requestGeminiModel(
 async function callGeminiJson(
   apiKey: string,
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  image?: { base64: string; mimeType: string }
 ): Promise<string> {
   const customModel = process.env.GEMINI_MODEL?.trim();
   const candidates = customModel
@@ -152,7 +174,13 @@ async function callGeminiJson(
   for (let i = 0; i < candidates.length; i++) {
     const model = candidates[i];
     try {
-      res = await requestGeminiModel(apiKey, model, systemPrompt, userPrompt);
+      res = await requestGeminiModel(
+        apiKey,
+        model,
+        systemPrompt,
+        userPrompt,
+        image
+      );
       if (res.ok) {
         break;
       }
@@ -163,7 +191,13 @@ async function callGeminiJson(
       // Transient overload / rate limit: brief retry on primary before falling back
       if (i === 0 && (res.status === 503 || res.status === 429)) {
         await delayMs(400);
-        res = await requestGeminiModel(apiKey, model, systemPrompt, userPrompt);
+        res = await requestGeminiModel(
+          apiKey,
+          model,
+          systemPrompt,
+          userPrompt,
+          image
+        );
         if (res.ok) {
           break;
         }
@@ -237,6 +271,49 @@ export async function generateValidatedAiJson<T>(
   }
 
   const validated = schema.safeParse(parsedJson);
+  if (!validated.success) {
+    throw new Error(
+      `AI response failed schema validation: ${
+        validated.error.issues[0]?.message ?? "invalid shape"
+      }`
+    );
+  }
+
+  return validated.data;
+}
+
+/**
+ * Multimodal image-to-JSON helper for converting uploaded invoice screenshots/designs.
+ */
+export async function generateValidatedAiVisionJson<T>(params: {
+  systemPrompt: string;
+  userPrompt: string;
+  imageBase64: string;
+  mimeType: string;
+  schema: ZodType<T, ZodTypeDef, unknown>;
+}): Promise<T> {
+  const openAiKey = process.env.OPENAI_API_KEY?.trim();
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+
+  if (!openAiKey && !geminiKey) {
+    throw new AiConfigError(
+      "AI API key not configured. Add OPENAI_API_KEY or GEMINI_API_KEY to convert invoice screenshots automatically."
+    );
+  }
+
+  const image = { base64: params.imageBase64, mimeType: params.mimeType };
+  const rawContent = openAiKey
+    ? await callOpenAiJson(openAiKey, params.systemPrompt, params.userPrompt, image)
+    : await callGeminiJson(geminiKey!, params.systemPrompt, params.userPrompt, image);
+
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(stripJsonFences(rawContent));
+  } catch {
+    throw new Error("AI vision response was not valid JSON.");
+  }
+
+  const validated = params.schema.safeParse(parsedJson);
   if (!validated.success) {
     throw new Error(
       `AI response failed schema validation: ${
