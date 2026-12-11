@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INVOICE_FONT_IDS } from "@/lib/invoice-templates";
 
 export const invoiceBaseLayoutSchema = z.enum([
   "editorial",
@@ -47,9 +48,21 @@ export const invoiceCanvasBlockSchema = z.object({
   zIndex: z.number().int().min(0).max(500).default(1),
   content: z.string().max(4000).optional().default(""),
   imageData: z.string().max(750000).optional(),
-  fontSize: z.number().min(6).max(72).default(12),
+  fontSize: z.number().min(6).max(96).default(12),
   fontWeight: z.enum(["normal", "semibold", "bold"]).default("normal"),
-  fontFamily: z.enum(["sans", "serif", "mono"]).default("sans"),
+  fontFamily: z.enum(INVOICE_FONT_IDS).default("sans"),
+  fontStyle: z.enum(["normal", "italic"]).optional().default("normal"),
+  textDecoration: z.enum(["none", "underline"]).optional().default("none"),
+  textTransform: z
+    .enum(["none", "uppercase", "lowercase", "capitalize"])
+    .optional()
+    .default("none"),
+  letterSpacing: z.number().min(-4).max(20).optional().default(0),
+  lineHeight: z.number().min(0.8).max(2.6).optional().default(1.38),
+  textShadow: z
+    .enum(["none", "soft", "crisp", "glow"])
+    .optional()
+    .default("none"),
   textAlign: z.enum(["left", "center", "right"]).default("left"),
   textColor: z.string().max(32).default("#17140D"),
   bgColor: z.string().max(32).default("transparent"),
@@ -87,7 +100,7 @@ export const invoiceTemplateStyleSchema = z.object({
   canvasBgImage: z.string().max(850000).optional().default(""),
   canvasBlocks: z
     .array(invoiceCanvasBlockSchema)
-    .max(60)
+    .max(150)
     .optional()
     .default([]),
   customHtml: z.string().max(80000).optional().default(""),

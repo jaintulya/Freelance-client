@@ -26,8 +26,165 @@ export type InvoiceCanvasBlockKind =
   | "payment-method"
   | "signature";
 
-export type InvoiceFontFamily = "sans" | "serif" | "mono";
+export const INVOICE_FONT_IDS = [
+  "sans",
+  "serif",
+  "mono",
+  "manrope",
+  "jakarta",
+  "space",
+  "poppins",
+  "oswald",
+  "bebas",
+  "fraunces",
+  "playfair",
+  "cormorant",
+  "cinzel",
+  "dancing",
+  "caveat",
+] as const;
+
+export type InvoiceFontFamily = (typeof INVOICE_FONT_IDS)[number];
 export type InvoiceTextAlign = "left" | "center" | "right";
+export type InvoiceTextTransform =
+  | "none"
+  | "uppercase"
+  | "lowercase"
+  | "capitalize";
+export type InvoiceTextShadow = "none" | "soft" | "crisp" | "glow";
+
+export interface InvoiceFontOption {
+  id: InvoiceFontFamily;
+  label: string;
+  category: "Sans" | "Display" | "Serif" | "Script" | "Mono";
+  cssFamily: string;
+  sampleText: string;
+}
+
+export const INVOICE_FONT_CATALOG: readonly InvoiceFontOption[] = [
+  {
+    id: "manrope",
+    label: "Manrope",
+    category: "Sans",
+    cssFamily: "var(--font-manrope), Manrope, Arial, sans-serif",
+    sampleText: "Clean Geometric",
+  },
+  {
+    id: "jakarta",
+    label: "Plus Jakarta",
+    category: "Sans",
+    cssFamily: "var(--font-jakarta), 'Plus Jakarta Sans', sans-serif",
+    sampleText: "Sharp Studio UI",
+  },
+  {
+    id: "poppins",
+    label: "Poppins",
+    category: "Sans",
+    cssFamily: "var(--font-poppins), Poppins, sans-serif",
+    sampleText: "Modern Rounded",
+  },
+  {
+    id: "space",
+    label: "Space Grotesk",
+    category: "Sans",
+    cssFamily: "var(--font-space), 'Space Grotesk', sans-serif",
+    sampleText: "Tech Agency",
+  },
+  {
+    id: "oswald",
+    label: "Oswald",
+    category: "Display",
+    cssFamily: "var(--font-oswald), Oswald, Impact, sans-serif",
+    sampleText: "CONDENSED BOLD",
+  },
+  {
+    id: "bebas",
+    label: "Bebas Neue",
+    category: "Display",
+    cssFamily: "var(--font-bebas), 'Bebas Neue', Impact, sans-serif",
+    sampleText: "POSTER HEADLINE",
+  },
+  {
+    id: "fraunces",
+    label: "Fraunces",
+    category: "Serif",
+    cssFamily: "var(--font-fraunces), Fraunces, Georgia, serif",
+    sampleText: "Warm Editorial",
+  },
+  {
+    id: "playfair",
+    label: "Playfair Display",
+    category: "Serif",
+    cssFamily: "var(--font-playfair), 'Playfair Display', Georgia, serif",
+    sampleText: "Luxury Atelier",
+  },
+  {
+    id: "cormorant",
+    label: "Cormorant",
+    category: "Serif",
+    cssFamily: "var(--font-cormorant), 'Cormorant Garamond', Georgia, serif",
+    sampleText: "Refined Heritage",
+  },
+  {
+    id: "cinzel",
+    label: "Cinzel",
+    category: "Serif",
+    cssFamily: "var(--font-cinzel), Cinzel, Georgia, serif",
+    sampleText: "ENGRAVED CREST",
+  },
+  {
+    id: "dancing",
+    label: "Dancing Script",
+    category: "Script",
+    cssFamily: "var(--font-dancing), 'Dancing Script', cursive",
+    sampleText: "Signature Script",
+  },
+  {
+    id: "caveat",
+    label: "Caveat",
+    category: "Script",
+    cssFamily: "var(--font-caveat), Caveat, cursive",
+    sampleText: "Handwritten Note",
+  },
+  {
+    id: "mono",
+    label: "DM Mono",
+    category: "Mono",
+    cssFamily: "var(--font-dm-mono), 'DM Mono', monospace",
+    sampleText: "INV-2026 #001",
+  },
+] as const;
+
+export function normalizeInvoiceFontId(
+  family: InvoiceFontFamily | string | undefined
+): InvoiceFontFamily {
+  if (!family || family === "sans") return "manrope";
+  if (family === "serif") return "fraunces";
+  if ((INVOICE_FONT_IDS as readonly string[]).includes(family)) {
+    return family as InvoiceFontFamily;
+  }
+  return "manrope";
+}
+
+export function resolveInvoiceFontCss(
+  family: InvoiceFontFamily | string | undefined
+): string {
+  const normalized = normalizeInvoiceFontId(family);
+  const found = INVOICE_FONT_CATALOG.find((f) => f.id === normalized);
+  return (
+    found?.cssFamily ?? "var(--font-manrope), Manrope, Arial, sans-serif"
+  );
+}
+
+export function resolveInvoiceTextShadowCss(
+  shadow: InvoiceTextShadow | undefined,
+  accentColor: string
+): string | undefined {
+  if (shadow === "soft") return "0 2px 6px rgba(23, 20, 13, 0.18)";
+  if (shadow === "crisp") return "2px 2px 0px rgba(23, 20, 13, 0.22)";
+  if (shadow === "glow") return `0 0 12px ${normalizeHexColor(accentColor)}88`;
+  return undefined;
+}
 
 export interface InvoiceCanvasBlock {
   id: string;
@@ -42,6 +199,12 @@ export interface InvoiceCanvasBlock {
   fontSize: number;
   fontWeight: "normal" | "semibold" | "bold";
   fontFamily: InvoiceFontFamily;
+  fontStyle?: "normal" | "italic";
+  textDecoration?: "none" | "underline";
+  textTransform?: InvoiceTextTransform;
+  letterSpacing?: number;
+  lineHeight?: number;
+  textShadow?: InvoiceTextShadow;
   textAlign: InvoiceTextAlign;
   textColor: string;
   bgColor: string;
@@ -322,13 +485,18 @@ export const TEMPLATE_VARIABLE_CHIPS = [
   { label: "Issued Date", token: "{{issuedDate}}" },
   { label: "Due Date", token: "{{dueDate}}" },
   { label: "Your Name", token: "{{fromName}}" },
+  { label: "Your Role", token: "{{fromRole}}" },
+  { label: "Your Info", token: "{{fromContactLines}}" },
   { label: "Client Name", token: "{{toName}}" },
+  { label: "Client Info", token: "{{toContactLines}}" },
   { label: "Project Title", token: "{{projectTitle}}" },
+  { label: "Project Dates", token: "{{projectDatesLine}}" },
   { label: "Agreed Fee", token: "{{agreedAmount}}" },
   { label: "Cash Paid", token: "{{paidAmount}}" },
   { label: "Discount", token: "{{discountAmount}}" },
   { label: "Due / Status", token: "{{outstandingAmount}}" },
-  { label: "UPI ID", token: "{{upiId}}" },
+  { label: "UPI Details", token: "{{upiContactLines}}" },
+  { label: "Bank Details", token: "{{bankContactLines}}" },
 ] as const;
 
 export function getBuiltinTemplateById(

@@ -1,7 +1,8 @@
 import mongoose, { Schema, model, models, type Model } from "mongoose";
-import type {
-  InvoiceCanvasBlock,
-  InvoiceTemplateStyleConfig,
+import {
+  INVOICE_FONT_IDS,
+  type InvoiceCanvasBlock,
+  type InvoiceTemplateStyleConfig,
 } from "@/lib/invoice-templates";
 
 export interface IInvoiceTemplate {
@@ -47,8 +48,30 @@ const CanvasBlockSchema = new Schema<InvoiceCanvasBlock>(
     },
     fontFamily: {
       type: String,
-      enum: ["sans", "serif", "mono"],
+      enum: INVOICE_FONT_IDS,
       default: "sans",
+    },
+    fontStyle: {
+      type: String,
+      enum: ["normal", "italic"],
+      default: "normal",
+    },
+    textDecoration: {
+      type: String,
+      enum: ["none", "underline"],
+      default: "none",
+    },
+    textTransform: {
+      type: String,
+      enum: ["none", "uppercase", "lowercase", "capitalize"],
+      default: "none",
+    },
+    letterSpacing: { type: Number, default: 0 },
+    lineHeight: { type: Number, default: 1.38 },
+    textShadow: {
+      type: String,
+      enum: ["none", "soft", "crisp", "glow"],
+      default: "none",
     },
     textAlign: {
       type: String,
