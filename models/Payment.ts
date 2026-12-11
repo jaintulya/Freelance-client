@@ -7,6 +7,7 @@ export interface IPayment {
   projectId: mongoose.Types.ObjectId;
   clientId: mongoose.Types.ObjectId;
   amount: number;
+  discountAmount: number;
   type: PaymentType;
   date: Date;
   method: string;
@@ -38,7 +39,12 @@ const PaymentSchema = new Schema<IPayment>(
     amount: {
       type: Number,
       required: true,
-      min: 0.01,
+      min: 0,
+    },
+    discountAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     type: {
       type: String,

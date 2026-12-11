@@ -4,13 +4,13 @@ import * as React from "react";
 import {
   AlertTriangle,
   CheckCircle2,
-  FileDown,
   Pencil,
   Plus,
   ReceiptIndianRupee,
   Trash2,
 } from "lucide-react";
 import { computePaymentSummary } from "@/lib/payment-helpers";
+import { InvoiceShareControl } from "@/components/invoices/invoice-share-control";
 import { DeletePaymentDialog } from "@/components/payments/delete-payment-dialog";
 import { PaymentFormDialog } from "@/components/payments/payment-form-dialog";
 import { PaymentTypeBadge } from "@/components/payments/payment-type-badge";
@@ -66,10 +66,20 @@ export function ProjectPaymentsTab({
     [payments]
   );
 
+  const discountAmount = React.useMemo(
+    () => payments.reduce((sum, p) => sum + p.discountAmount, 0),
+    [payments]
+  );
+
   const metrics = React.useMemo(
     () =>
-      computePaymentSummary(project.agreedAmount, paidAmount, project.status),
-    [project.agreedAmount, paidAmount, project.status]
+      computePaymentSummary(
+        project.agreedAmount,
+        paidAmount,
+        project.status,
+        discountAmount
+      ),
+    [project.agreedAmount, paidAmount, project.status, discountAmount]
   );
 
   const projectOption: ProjectPaymentOptionDTO[] = React.useMemo(
@@ -82,11 +92,12 @@ export function ProjectPaymentsTab({
         clientCompany: project.clientCompany,
         agreedAmount: project.agreedAmount,
         paidAmount,
+        discountAmount,
         outstandingAmount: metrics.outstandingAmount,
         status: project.status,
       },
     ],
-    [project, paidAmount, metrics.outstandingAmount]
+    [project, paidAmount, discountAmount, metrics.outstandingAmount]
   );
 
   function sortNewestFirst(items: PaymentItemDTO[]): PaymentItemDTO[] {
@@ -148,10 +159,14 @@ export function ProjectPaymentsTab({
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span className="font-medium">
-              Contract paid in full ({formatCurrency(metrics.agreedAmount)} settled).
+              Payment Done — Contract settled in full ({formatCurrency(metrics.agreedAmount)}
+              {metrics.discountAmount > 0
+                ? `, incl. ${formatCurrency(metrics.discountAmount)} discount`
+                : ""}
+              ).
             </span>
           </div>
-          <Badge variant="success">100% Settled</Badge>
+          <Badge variant="success">Payment Done</Badge>
         </div>
       ) : null}
 
@@ -171,12 +186,20 @@ export function ProjectPaymentsTab({
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="outline" size="sm">
-              <a href={`/api/projects/${project.id}/invoice`} download>
-                <FileDown className="mr-1.5 h-4 w-4" />
-                Download invoice
-              </a>
-            </Button>
+            <InvoiceShareControl
+              projectId={project.id}
+              projectTitle={project.title}
+              clientName={project.clientName}
+              clientCompany={project.clientCompany}
+              clientEmail={project.clientEmail}
+              clientPhone={project.clientPhone}
+              agreedAmount={metrics.agreedAmount}
+              paidAmount={metrics.paidAmount}
+              discountAmount={metrics.discountAmount}
+              outstandingAmount={metrics.outstandingAmount}
+              overpaidAmount={metrics.overpaidAmount}
+              buttonLabel="Generate Invoice"
+            />
             <Button
               size="sm"
               onClick={() => {
@@ -204,6 +227,11 @@ export function ProjectPaymentsTab({
               <p className="tabular-nums mt-2 font-display text-3xl font-light text-primary">
                 {formatCurrency(metrics.paidAmount)}
               </p>
+              {metrics.discountAmount > 0 && (
+                <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+                  + {formatCurrency(metrics.discountAmount)} discount
+                </p>
+              )}
             </div>
 
             <div className="rounded-[16px] border border-border bg-background/50 p-4">
@@ -231,12 +259,10 @@ export function ProjectPaymentsTab({
               <span className="vault-eyebrow">Payment Progress</span>
               <span className="tabular-nums font-semibold text-foreground">
                 {metrics.agreedAmount > 0
-                  ? `${Math.round(
-                      (metrics.paidAmount / metrics.agreedAmount) * 100
-                    )}% collected`
-                  : metrics.paidAmount > 0
+                  ? `${metrics.progressPercent}% settled`
+                  : metrics.settledAmount > 0
                     ? "Collected without agreed fee"
-                    : "0% collected"}
+                    : "0% settled"}
               </span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-border">
@@ -303,7 +329,8 @@ export function ProjectPaymentsTab({
                     <TableHead>Date</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Method</TableHead>
-                    <TableHead className="min-w-[200px]">Note</TableHead>
+                    <TableHead className="min-w-[180px]">Note</TableHead>
+                    <TableHead className="text-right">Discount</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
                     <TableHead className="w-[96px] text-right">
                       Actions
@@ -328,6 +355,11 @@ export function ProjectPaymentsTab({
                         ) : (
                           <span>—</span>
                         )}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-muted-foreground">
+                        {item.discountAmount > 0
+                          ? formatCurrency(item.discountAmount)
+                          : "—"}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-right font-mono text-sm font-semibold tabular-nums text-[color:var(--positive)]">
                         {formatCurrency(item.amount)}

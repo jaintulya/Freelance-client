@@ -8,7 +8,10 @@ import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { createPaymentAction, updatePaymentAction } from "@/actions/payment";
 import { computePaymentSummary } from "@/lib/payment-helpers";
-import { playVaultCoinChime } from "@/lib/vault-sound";
+import {
+  playVaultCoinChime,
+  unlockVaultAudio,
+} from "@/lib/vault-sound";
 import {
   PAYMENT_METHOD_SUGGESTIONS,
   PAYMENT_TYPES,
@@ -74,6 +77,12 @@ function PaymentFormBody({
   onCancel: () => void;
 }) {
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [amountInput, setAmountInput] = React.useState<string>(
+    payment && payment.amount > 0 ? String(payment.amount) : ""
+  );
+  const [discountInput, setDiscountInput] = React.useState<string>(
+    payment && payment.discountAmount > 0 ? String(payment.discountAmount) : ""
+  );
   const isEditing = Boolean(payment);
 
   const initialProjectId =
@@ -88,6 +97,7 @@ function PaymentFormBody({
     defaultValues: {
       projectId: initialProjectId,
       amount: payment?.amount ?? 0,
+      discountAmount: payment?.discountAmount ?? 0,
       type: payment?.type ?? "milestone",
       date: payment ? toDateInputValue(payment.date) : todayDateInput(),
       method: payment?.method ?? "Bank Transfer",
@@ -97,10 +107,11 @@ function PaymentFormBody({
 
   const watchedProjectId = form.watch("projectId");
   const watchedAmount = form.watch("amount");
+  const watchedDiscount = form.watch("discountAmount");
 
   const selectedProject = projects.find((p) => p.id === watchedProjectId);
 
-  // Exclude the original payment amount when editing an entry on the same project
+  // Exclude the original payment amount & discount when editing an entry on the same project
   const existingPaidExcludingThis = selectedProject
     ? Math.max(
         0,
@@ -110,20 +121,37 @@ function PaymentFormBody({
             : 0)
       )
     : 0;
+  const existingDiscountExcludingThis = selectedProject
+    ? Math.max(
+        0,
+        selectedProject.discountAmount -
+          (payment && payment.projectId === selectedProject.id
+            ? payment.discountAmount
+            : 0)
+      )
+    : 0;
 
   const validEnteredAmount =
     Number.isFinite(watchedAmount) && watchedAmount > 0 ? watchedAmount : 0;
-  const projectedTotal = existingPaidExcludingThis + validEnteredAmount;
+  const validEnteredDiscount =
+    Number.isFinite(watchedDiscount) && watchedDiscount > 0
+      ? watchedDiscount
+      : 0;
+  const projectedPaid = existingPaidExcludingThis + validEnteredAmount;
+  const projectedDiscount =
+    existingDiscountExcludingThis + validEnteredDiscount;
   const previewMetrics = selectedProject
     ? computePaymentSummary(
         selectedProject.agreedAmount,
-        projectedTotal,
-        selectedProject.status
+        projectedPaid,
+        selectedProject.status,
+        projectedDiscount
       )
     : null;
 
   async function onSubmit(values: PaymentFormValues) {
     setServerError(null);
+    unlockVaultAudio();
     const res = payment
       ? await updatePaymentAction(payment.id, values)
       : await createPaymentAction(values);
@@ -190,30 +218,58 @@ function PaymentFormBody({
           )}
         />
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <FormField
             control={form.control}
             name="amount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Amount (₹) *</FormLabel>
+                <FormLabel>Cash Amount (₹)</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
-                    min="0.01"
+                    min="0"
                     step="any"
-                    placeholder="25000"
+                    placeholder="0"
                     className="tabular-nums"
-                    value={
-                      Number.isFinite(field.value) && field.value > 0
-                        ? field.value
-                        : ""
-                    }
-                    onChange={(e) =>
+                    value={amountInput}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setAmountInput(raw);
+                      const num = Number(raw);
                       field.onChange(
-                        e.target.value === "" ? 0 : Number(e.target.value)
-                      )
-                    }
+                        raw.trim() === "" || !Number.isFinite(num) ? 0 : num
+                      );
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="discountAmount"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Discount (₹)</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="any"
+                    placeholder="0"
+                    className="tabular-nums"
+                    value={discountInput}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setDiscountInput(raw);
+                      const num = Number(raw);
+                      field.onChange(
+                        raw.trim() === "" || !Number.isFinite(num) ? 0 : num
+                      );
+                    }}
                   />
                 </FormControl>
                 <FormMessage />
@@ -313,7 +369,12 @@ function PaymentFormBody({
                   After Saving
                 </p>
                 <p className="tabular-nums mt-0.5 font-semibold text-[color:var(--positive)]">
-                  {formatCurrency(previewMetrics.paidAmount)}
+                  {formatCurrency(previewMetrics.settledAmount)}
+                  {previewMetrics.discountAmount > 0 && (
+                    <span className="block text-[10px] font-normal text-muted-foreground">
+                      (incl. {formatCurrency(previewMetrics.discountAmount)} disc.)
+                    </span>
+                  )}
                 </p>
               </div>
               <div>
@@ -356,7 +417,9 @@ function PaymentFormBody({
             ) : previewMetrics.isSettled ? (
               <div className="flex items-center gap-2 text-xs text-[color:var(--positive)]">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                <span>This entry settles the project balance in full.</span>
+                <span>
+                  This entry settles the project in full — Payment Done!
+                </span>
               </div>
             ) : null}
           </div>

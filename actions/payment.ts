@@ -2,7 +2,7 @@
 
 import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { getCachedUserObjectId } from "@/lib/auth-helpers";
 import { connectDB } from "@/lib/db";
 import { logProjectActivity } from "@/lib/activity-logger";
 import {
@@ -24,12 +24,7 @@ import type {
 } from "@/types";
 
 async function getAuthenticatedUserObjectId(): Promise<mongoose.Types.ObjectId | null> {
-  const session = await auth();
-  const rawId = session?.user?.id;
-  if (!rawId || !mongoose.Types.ObjectId.isValid(rawId)) {
-    return null;
-  }
-  return new mongoose.Types.ObjectId(rawId);
+  return getCachedUserObjectId();
 }
 
 function revalidatePaymentRoutes(projectId: string, clientId: string) {
@@ -46,15 +41,31 @@ async function computeProjectPaymentTotals(
   userId: mongoose.Types.ObjectId,
   projectId: mongoose.Types.ObjectId,
   agreedAmount: number
-): Promise<{ totalPaid: number; overpaymentWarning: string | null }> {
+): Promise<{
+  totalPaid: number;
+  totalDiscount: number;
+  overpaymentWarning: string | null;
+}> {
   const agg = await Payment.aggregate([
     { $match: { userId, projectId } },
-    { $group: { _id: "$projectId", totalPaid: { $sum: "$amount" } } },
+    {
+      $group: {
+        _id: "$projectId",
+        totalPaid: { $sum: "$amount" },
+        totalDiscount: { $sum: { $ifNull: ["$discountAmount", 0] } },
+      },
+    },
   ]);
   const totalPaid = (agg[0]?.totalPaid as number) ?? 0;
+  const totalDiscount = (agg[0]?.totalDiscount as number) ?? 0;
   return {
     totalPaid,
-    overpaymentWarning: buildOverpaymentWarning(agreedAmount, totalPaid),
+    totalDiscount,
+    overpaymentWarning: buildOverpaymentWarning(
+      agreedAmount,
+      totalPaid,
+      totalDiscount
+    ),
   };
 }
 
@@ -109,6 +120,7 @@ export async function listPaymentsPageData(filters?: {
 
     // Build authoritative project totals across ALL payments for the tenant
     const paidByProject = new Map<string, number>();
+    const discountByProject = new Map<string, number>();
     const countByProject = new Map<string, number>();
     const lastDateByProject = new Map<string, string>();
 
@@ -117,6 +129,10 @@ export async function listPaymentsPageData(filters?: {
       paidByProject.set(
         dto.projectId,
         (paidByProject.get(dto.projectId) ?? 0) + dto.amount
+      );
+      discountByProject.set(
+        dto.projectId,
+        (discountByProject.get(dto.projectId) ?? 0) + dto.discountAmount
       );
       countByProject.set(
         dto.projectId,
@@ -148,10 +164,12 @@ export async function listPaymentsPageData(filters?: {
       const clientName = clientObj?.name ?? "Client";
       const clientCompany = clientObj?.company ?? "";
       const paidAmount = paidByProject.get(pid) ?? 0;
+      const discountAmount = discountByProject.get(pid) ?? 0;
       const metrics = computePaymentSummary(
         p.agreedAmount,
         paidAmount,
-        p.status
+        p.status,
+        discountAmount
       );
 
       projectStatusById.set(pid, p.status);
@@ -166,6 +184,7 @@ export async function listPaymentsPageData(filters?: {
         clientCompany,
         agreedAmount: p.agreedAmount,
         paidAmount,
+        discountAmount,
         outstandingAmount: metrics.outstandingAmount,
         overpaidAmount: metrics.overpaidAmount,
         paymentCount: countByProject.get(pid) ?? 0,
@@ -181,6 +200,7 @@ export async function listPaymentsPageData(filters?: {
         clientCompany,
         agreedAmount: p.agreedAmount,
         paidAmount,
+        discountAmount,
         outstandingAmount: metrics.outstandingAmount,
         status: p.status,
       };
@@ -279,6 +299,9 @@ export async function listPaymentsPageData(filters?: {
     const totalEarned = hasPaymentSpecificFilter
       ? filteredPayments.reduce((sum, p) => sum + p.amount, 0)
       : filteredProjectEarnings.reduce((sum, r) => sum + r.paidAmount, 0);
+    const totalDiscount = hasPaymentSpecificFilter
+      ? filteredPayments.reduce((sum, p) => sum + p.discountAmount, 0)
+      : filteredProjectEarnings.reduce((sum, r) => sum + r.discountAmount, 0);
     const totalOutstanding = filteredProjectEarnings.reduce(
       (sum, r) => sum + r.outstandingAmount,
       0
@@ -288,7 +311,12 @@ export async function listPaymentsPageData(filters?: {
       0
     );
     const collectionRate =
-      totalAgreed > 0 ? Math.round((totalEarned / totalAgreed) * 100) : 0;
+      totalAgreed > 0
+        ? Math.min(
+            100,
+            Math.round(((totalEarned + totalDiscount) / totalAgreed) * 100)
+          )
+        : 0;
 
     return {
       success: true,
@@ -296,6 +324,7 @@ export async function listPaymentsPageData(filters?: {
         summary: {
           totalAgreed,
           totalEarned,
+          totalDiscount,
           totalOutstanding,
           totalOverpaid,
           collectionRate,
@@ -333,7 +362,18 @@ export async function createPaymentAction(
     return { success: false, error: "Unauthorized. Please sign in again." };
   }
 
-  const parsed = paymentFormSchema.safeParse(input);
+  const rawInput =
+    typeof input === "object" && input !== null
+      ? {
+          ...(input as Record<string, unknown>),
+          discountAmount:
+            typeof (input as Record<string, unknown>).discountAmount === "number"
+              ? (input as Record<string, unknown>).discountAmount
+              : 0,
+        }
+      : input;
+
+  const parsed = paymentFormSchema.safeParse(rawInput);
   if (!parsed.success) {
     return {
       success: false,
@@ -371,6 +411,7 @@ export async function createPaymentAction(
       projectId: projectObjectId,
       clientId: clientObjectId,
       amount: parsed.data.amount,
+      discountAmount: parsed.data.discountAmount,
       type: parsed.data.type,
       date: new Date(parsed.data.date),
       method: parsed.data.method,
@@ -383,13 +424,18 @@ export async function createPaymentAction(
       project.agreedAmount
     );
 
+    const discountSuffix =
+      parsed.data.discountAmount > 0
+        ? ` + ${formatCurrency(parsed.data.discountAmount)} discount`
+        : "";
+
     await logProjectActivity({
       userId,
       projectId: projectObjectId,
       type: "payment_added",
       message: `Recorded ${parsed.data.type} payment of ${formatCurrency(
         parsed.data.amount
-      )} via ${parsed.data.method}${
+      )}${discountSuffix} via ${parsed.data.method}${
         parsed.data.note ? ` — "${parsed.data.note}"` : ""
       }.`,
     });
@@ -429,7 +475,18 @@ export async function updatePaymentAction(
     return { success: false, error: "Invalid payment identifier." };
   }
 
-  const parsed = paymentFormSchema.safeParse(input);
+  const rawInput =
+    typeof input === "object" && input !== null
+      ? {
+          ...(input as Record<string, unknown>),
+          discountAmount:
+            typeof (input as Record<string, unknown>).discountAmount === "number"
+              ? (input as Record<string, unknown>).discountAmount
+              : 0,
+        }
+      : input;
+
+  const parsed = paymentFormSchema.safeParse(rawInput);
   if (!parsed.success) {
     return {
       success: false,
@@ -473,6 +530,7 @@ export async function updatePaymentAction(
     existing.projectId = projectObjectId;
     existing.clientId = clientObjectId;
     existing.amount = parsed.data.amount;
+    existing.discountAmount = parsed.data.discountAmount;
     existing.type = parsed.data.type;
     existing.date = new Date(parsed.data.date);
     existing.method = parsed.data.method;
@@ -485,11 +543,16 @@ export async function updatePaymentAction(
       project.agreedAmount
     );
 
+    const discountSuffix =
+      parsed.data.discountAmount > 0
+        ? ` + ${formatCurrency(parsed.data.discountAmount)} discount`
+        : "";
+
     await logProjectActivity({
       userId,
       projectId: projectObjectId,
       type: "payment_updated",
-      message: `Updated payment entry to ${formatCurrency(parsed.data.amount)} (${parsed.data.type}, ${parsed.data.method}).`,
+      message: `Updated payment entry to ${formatCurrency(parsed.data.amount)}${discountSuffix} (${parsed.data.type}, ${parsed.data.method}).`,
     });
 
     const nextProjectId = projectObjectId.toString();
