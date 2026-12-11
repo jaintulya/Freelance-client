@@ -22,6 +22,8 @@ export type TaskType = "task" | "milestone";
 
 export type TaskStatus = "To Do" | "In Progress" | "Completed";
 
+export type DeliverableSide = "my_side" | "from_client";
+
 export type DeliverableStatus =
   | "Pending"
   | "Submitted"
@@ -93,6 +95,7 @@ export interface ClientPaymentSummaryDTO {
   projectId: string;
   projectTitle: string;
   amount: number;
+  discountAmount: number;
   type: PaymentType;
   date: string;
   method: string;
@@ -171,6 +174,7 @@ export interface DeliverableItemDTO {
   projectId: string;
   title: string;
   description: string;
+  side: DeliverableSide;
   submissionDate: string | null;
   attachments: DeliverableAttachmentDTO[];
   status: DeliverableStatus;
@@ -187,6 +191,7 @@ export interface PaymentItemDTO {
   clientName: string;
   clientCompany: string;
   amount: number;
+  discountAmount: number;
   type: PaymentType;
   date: string;
   method: string;
@@ -203,6 +208,7 @@ export interface ProjectPaymentOptionDTO {
   clientCompany: string;
   agreedAmount: number;
   paidAmount: number;
+  discountAmount: number;
   outstandingAmount: number;
   status: ProjectStatus;
 }
@@ -218,6 +224,7 @@ export interface ProjectEarningsRowDTO {
   clientCompany: string;
   agreedAmount: number;
   paidAmount: number;
+  discountAmount: number;
   outstandingAmount: number;
   overpaidAmount: number;
   paymentCount: number;
@@ -229,6 +236,7 @@ export interface PaymentsPageDataDTO {
   summary: {
     totalAgreed: number;
     totalEarned: number;
+    totalDiscount: number;
     totalOutstanding: number;
     totalOverpaid: number;
     collectionRate: number;

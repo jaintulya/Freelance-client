@@ -88,6 +88,7 @@ export async function getReportsData(
       agreedAmount: number;
       progress: number;
       paidAmount: number;
+      discountAmount: number;
       paymentsCount: number;
       tasksTotal: number;
       tasksCompleted: number;
@@ -122,6 +123,7 @@ export async function getReportsData(
               $group: {
                 _id: null,
                 totalPaid: { $sum: "$amount" },
+                totalDiscount: { $sum: { $ifNull: ["$discountAmount", 0] } },
                 count: { $sum: 1 },
               },
             },
@@ -205,6 +207,9 @@ export async function getReportsData(
           paidAmount: {
             $ifNull: [{ $arrayElemAt: ["$paymentAgg.totalPaid", 0] }, 0],
           },
+          discountAmount: {
+            $ifNull: [{ $arrayElemAt: ["$paymentAgg.totalDiscount", 0] }, 0],
+          },
           paymentsCount: {
             $ifNull: [{ $arrayElemAt: ["$paymentAgg.count", 0] }, 0],
           },
@@ -229,7 +234,12 @@ export async function getReportsData(
 
   const rows: ReportRowDTO[] = aggregatedRows.map((r) => {
     const outstandingAmount =
-      r.status === "Cancelled" ? 0 : Math.max(0, r.agreedAmount - r.paidAmount);
+      r.status === "Cancelled"
+        ? 0
+        : Math.max(
+            0,
+            r.agreedAmount - (r.paidAmount + (r.discountAmount ?? 0))
+          );
     return {
       projectId: r._id.toString(),
       title: r.title,

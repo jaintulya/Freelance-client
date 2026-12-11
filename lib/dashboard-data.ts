@@ -104,7 +104,7 @@ export async function getDashboardData(
       },
     ]),
 
-    // 3. Per-project paid/outstanding rollup via $lookup
+    // 3. Per-project paid/discount/outstanding rollup via $lookup
     Project.aggregate<{
       _id: mongoose.Types.ObjectId;
       title: string;
@@ -116,6 +116,7 @@ export async function getDashboardData(
       clientName: string;
       clientCompany: string;
       paidAmount: number;
+      discountAmount: number;
     }>([
       { $match: { userId } },
       {
@@ -141,7 +142,13 @@ export async function getDashboardData(
                 },
               },
             },
-            { $group: { _id: null, total: { $sum: "$amount" } } },
+            {
+              $group: {
+                _id: null,
+                total: { $sum: "$amount" },
+                discount: { $sum: { $ifNull: ["$discountAmount", 0] } },
+              },
+            },
           ],
           as: "paySum",
         },
@@ -162,6 +169,9 @@ export async function getDashboardData(
           },
           paidAmount: {
             $ifNull: [{ $arrayElemAt: ["$paySum.total", 0] }, 0],
+          },
+          discountAmount: {
+            $ifNull: [{ $arrayElemAt: ["$paySum.discount", 0] }, 0],
           },
         },
       },
@@ -404,10 +414,11 @@ export async function getDashboardData(
   const nudges: NudgeAlertItemDTO[] = [];
 
   const projectsForPayment = projectBalanceAgg.map((p) => {
+    const discount = p.discountAmount ?? 0;
     const pending =
       p.status === "Cancelled"
         ? 0
-        : Math.max(0, p.agreedAmount - p.paidAmount);
+        : Math.max(0, p.agreedAmount - (p.paidAmount + discount));
     const pid = p._id.toString();
     const displayClient = p.clientCompany || p.clientName;
     const deadlineDelta = calendarDaysDelta(new Date(p.deadline), todayStart);
@@ -436,6 +447,7 @@ export async function getDashboardData(
       clientCompany: p.clientCompany,
       agreedAmount: p.agreedAmount,
       paidAmount: p.paidAmount,
+      discountAmount: discount,
       outstandingAmount: pending,
       status: p.status,
     };
@@ -444,10 +456,16 @@ export async function getDashboardData(
   // Add pending payment nudge fallback if no overdue payment exists
   if (nudges.length === 0 && pendingProjectsCount > 0) {
     const topPending = projectBalanceAgg.find(
-      (p) => p.status !== "Cancelled" && p.agreedAmount > p.paidAmount
+      (p) =>
+        p.status !== "Cancelled" &&
+        p.agreedAmount > p.paidAmount + (p.discountAmount ?? 0)
     );
     if (topPending) {
-      const dueAmt = Math.max(0, topPending.agreedAmount - topPending.paidAmount);
+      const dueAmt = Math.max(
+        0,
+        topPending.agreedAmount -
+          (topPending.paidAmount + (topPending.discountAmount ?? 0))
+      );
       nudges.push({
         id: `pay-${topPending._id.toString()}`,
         category: "payment",
