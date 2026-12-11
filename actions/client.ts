@@ -2,7 +2,7 @@
 
 import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { getCachedUserObjectId } from "@/lib/auth-helpers";
 import { connectDB } from "@/lib/db";
 import { Activity } from "@/models/Activity";
 import { Client } from "@/models/Client";
@@ -20,12 +20,7 @@ import type {
 } from "@/types";
 
 async function getAuthenticatedUserObjectId(): Promise<mongoose.Types.ObjectId | null> {
-  const session = await auth();
-  const rawId = session?.user?.id;
-  if (!rawId || !mongoose.Types.ObjectId.isValid(rawId)) {
-    return null;
-  }
-  return new mongoose.Types.ObjectId(rawId);
+  return getCachedUserObjectId();
 }
 
 export async function listClients(filters?: {
@@ -56,110 +51,120 @@ export async function listClients(filters?: {
       ];
     }
 
-    const clients = await Client.find(query).sort({ createdAt: -1 }).lean();
-    const clientIds = clients.map((c) => c._id);
-
     const paymentCollection = Payment.collection.name;
-    const [projectAgg, paymentAgg] =
-      clientIds.length > 0
-        ? await Promise.all([
-            Project.aggregate([
-              { $match: { userId, clientId: { $in: clientIds } } },
+    const [clients, projectAgg, paymentAgg] = await Promise.all([
+      Client.find(query).sort({ createdAt: -1 }).lean(),
+      Project.aggregate([
+        { $match: { userId } },
+        {
+          $lookup: {
+            from: paymentCollection,
+            let: { pid: "$_id", uid: "$userId" },
+            pipeline: [
               {
-                $lookup: {
-                  from: paymentCollection,
-                  let: { pid: "$_id", uid: "$userId" },
-                  pipeline: [
-                    {
-                      $match: {
-                        $expr: {
-                          $and: [
-                            { $eq: ["$projectId", "$$pid"] },
-                            { $eq: ["$userId", "$$uid"] },
-                          ],
-                        },
-                      },
-                    },
-                    { $group: { _id: null, total: { $sum: "$amount" } } },
-                  ],
-                  as: "paySum",
-                },
-              },
-              {
-                $addFields: {
-                  projectPaid: {
-                    $ifNull: [{ $arrayElemAt: ["$paySum.total", 0] }, 0],
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ["$projectId", "$$pid"] },
+                      { $eq: ["$userId", "$$uid"] },
+                    ],
                   },
                 },
-              },
-              {
-                $sort: { deadline: 1, createdAt: -1 },
               },
               {
                 $group: {
-                  _id: "$clientId",
-                  projectCount: { $sum: 1 },
-                  activeProjectCount: {
-                    $sum: {
-                      $cond: [
-                        {
-                          $in: [
-                            "$status",
-                            ["Planning", "In Progress", "On Hold"],
-                          ],
-                        },
-                        1,
-                        0,
-                      ],
-                    },
-                  },
-                  billedTotal: {
-                    $sum: {
-                      $cond: [
-                        { $ne: ["$status", "Cancelled"] },
-                        "$agreedAmount",
-                        0,
-                      ],
-                    },
-                  },
-                  outstandingTotal: {
-                    $sum: {
-                      $cond: [
-                        { $eq: ["$status", "Cancelled"] },
-                        0,
-                        {
-                          $max: [
-                            0,
-                            { $subtract: ["$agreedAmount", "$projectPaid"] },
-                          ],
-                        },
-                      ],
-                    },
-                  },
-                  recentProjects: {
-                    $push: {
-                      id: { $toString: "$_id" },
-                      title: "$title",
-                      status: "$status",
-                      agreedAmount: "$agreedAmount",
-                      paidAmount: "$projectPaid",
-                      deadline: "$deadline",
-                    },
+                  _id: null,
+                  total: { $sum: "$amount" },
+                  discount: {
+                    $sum: { $ifNull: ["$discountAmount", 0] },
                   },
                 },
               },
-            ]),
-            Payment.aggregate([
-              { $match: { userId, clientId: { $in: clientIds } } },
-              {
-                $group: {
-                  _id: "$clientId",
-                  paidTotal: { $sum: "$amount" },
-                },
+            ],
+            as: "paySum",
+          },
+        },
+        {
+          $addFields: {
+            projectPaid: {
+              $ifNull: [{ $arrayElemAt: ["$paySum.total", 0] }, 0],
+            },
+            projectSettled: {
+              $add: [
+                { $ifNull: [{ $arrayElemAt: ["$paySum.total", 0] }, 0] },
+                { $ifNull: [{ $arrayElemAt: ["$paySum.discount", 0] }, 0] },
+              ],
+            },
+          },
+        },
+        {
+          $sort: { deadline: 1, createdAt: -1 },
+        },
+        {
+          $group: {
+            _id: "$clientId",
+            projectCount: { $sum: 1 },
+            activeProjectCount: {
+              $sum: {
+                $cond: [
+                  {
+                    $in: [
+                      "$status",
+                      ["Planning", "In Progress", "On Hold"],
+                    ],
+                  },
+                  1,
+                  0,
+                ],
               },
-            ]),
-          ])
-        : [[], []];
+            },
+            billedTotal: {
+              $sum: {
+                $cond: [
+                  { $ne: ["$status", "Cancelled"] },
+                  "$agreedAmount",
+                  0,
+                ],
+              },
+            },
+            outstandingTotal: {
+              $sum: {
+                $cond: [
+                  { $eq: ["$status", "Cancelled"] },
+                  0,
+                  {
+                    $max: [
+                      0,
+                      { $subtract: ["$agreedAmount", "$projectSettled"] },
+                    ],
+                  },
+                ],
+              },
+            },
+            recentProjects: {
+              $push: {
+                id: { $toString: "$_id" },
+                title: "$title",
+                status: "$status",
+                agreedAmount: "$agreedAmount",
+                paidAmount: "$projectPaid",
+                settledAmount: "$projectSettled",
+                deadline: "$deadline",
+              },
+            },
+          },
+        },
+      ]),
+      Payment.aggregate([
+        { $match: { userId } },
+        {
+          $group: {
+            _id: "$clientId",
+            paidTotal: { $sum: "$amount" },
+          },
+        },
+      ]),
+    ]);
 
     const projectMap = new Map(
       projectAgg.map((row) => [row._id.toString(), row])
@@ -181,6 +186,7 @@ export async function listClients(filters?: {
             status: ProjectStatus;
             agreedAmount: number;
             paidAmount: number;
+            settledAmount?: number;
             deadline: Date | string;
           }>)
         : [];
@@ -195,7 +201,10 @@ export async function listClients(filters?: {
           outstandingAmount:
             proj.status === "Cancelled"
               ? 0
-              : Math.max(0, proj.agreedAmount - proj.paidAmount),
+              : Math.max(
+                  0,
+                  proj.agreedAmount - (proj.settledAmount ?? proj.paidAmount)
+                ),
           deadline: new Date(proj.deadline).toISOString(),
         }));
 
@@ -267,6 +276,7 @@ export async function getClientProfile(
     ]);
 
     const paidByProject = new Map<string, number>();
+    const settledByProject = new Map<string, number>();
     for (const p of payments) {
       const pid =
         typeof p.projectId === "object" &&
@@ -275,15 +285,22 @@ export async function getClientProfile(
           ? String(p.projectId._id)
           : String(p.projectId);
       paidByProject.set(pid, (paidByProject.get(pid) ?? 0) + p.amount);
+      settledByProject.set(
+        pid,
+        (settledByProject.get(pid) ?? 0) +
+          p.amount +
+          (p.discountAmount ?? 0)
+      );
     }
 
     const projectSummaries = projects.map((proj) => {
       const pid = proj._id.toString();
       const paidAmount = paidByProject.get(pid) ?? 0;
+      const settledAmount = settledByProject.get(pid) ?? 0;
       const outstandingAmount =
         proj.status === "Cancelled"
           ? 0
-          : Math.max(0, proj.agreedAmount - paidAmount);
+          : Math.max(0, proj.agreedAmount - settledAmount);
 
       return {
         id: pid,
@@ -322,6 +339,7 @@ export async function getClientProfile(
         projectId: projObj ? projObj._id.toString() : String(p.projectId),
         projectTitle: projObj?.title ?? "Project",
         amount: p.amount,
+        discountAmount: p.discountAmount ?? 0,
         type: p.type,
         date: p.date.toISOString(),
         method: p.method,
@@ -377,16 +395,18 @@ export async function createClientAction(
 
   try {
     await connectDB();
-    const email = parsed.data.email.toLowerCase();
+    const email = parsed.data.email.trim().toLowerCase();
 
-    const duplicate = await Client.findOne({ userId, email })
-      .select("_id name")
-      .lean();
-    if (duplicate) {
-      return {
-        success: false,
-        error: `A client with email "${email}" already exists (${duplicate.name}).`,
-      };
+    if (email !== "") {
+      const duplicate = await Client.findOne({ userId, email })
+        .select("_id name")
+        .lean();
+      if (duplicate) {
+        return {
+          success: false,
+          error: `A client with email "${email}" already exists (${duplicate.name}).`,
+        };
+      }
     }
 
     const created = await Client.create({
@@ -435,20 +455,22 @@ export async function updateClientAction(
   try {
     await connectDB();
     const targetId = new mongoose.Types.ObjectId(clientId);
-    const email = parsed.data.email.toLowerCase();
+    const email = parsed.data.email.trim().toLowerCase();
 
-    const duplicate = await Client.findOne({
-      userId,
-      email,
-      _id: { $ne: targetId },
-    })
-      .select("_id name")
-      .lean();
-    if (duplicate) {
-      return {
-        success: false,
-        error: `Another client already uses "${email}" (${duplicate.name}).`,
-      };
+    if (email !== "") {
+      const duplicate = await Client.findOne({
+        userId,
+        email,
+        _id: { $ne: targetId },
+      })
+        .select("_id name")
+        .lean();
+      if (duplicate) {
+        return {
+          success: false,
+          error: `Another client already uses "${email}" (${duplicate.name}).`,
+        };
+      }
     }
 
     const updated = await Client.findOneAndUpdate(

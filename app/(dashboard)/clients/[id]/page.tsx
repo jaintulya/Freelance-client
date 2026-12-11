@@ -125,13 +125,15 @@ export default async function ClientProfilePage({
                   {client.company}
                 </span>
               )}
-              <a
-                href={`mailto:${client.email}`}
-                className="inline-flex items-center gap-1.5 font-mono text-[13px] hover:text-foreground hover:underline underline-offset-4"
-              >
-                <Mail className="h-3.5 w-3.5 text-primary" />
-                {client.email}
-              </a>
+              {client.email && (
+                <a
+                  href={`mailto:${client.email}`}
+                  className="inline-flex items-center gap-1.5 font-mono text-[13px] hover:text-foreground hover:underline underline-offset-4"
+                >
+                  <Mail className="h-3.5 w-3.5 text-primary" />
+                  {client.email}
+                </a>
+              )}
               {client.phone && (
                 <span className="inline-flex items-center gap-1.5 font-mono text-[13px]">
                   <Phone className="h-3.5 w-3.5 text-primary" />

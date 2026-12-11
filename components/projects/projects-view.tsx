@@ -13,11 +13,9 @@ import {
   Pencil,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
-import { AiProposalDialog } from "@/components/ai/ai-proposal-dialog";
 import { MorphLink } from "@/components/layout/morph-link";
 import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog";
 import {
@@ -84,7 +82,6 @@ export function ProjectsView({ data, initialFilters }: ProjectsViewProps) {
   );
 
   const [formOpen, setFormOpen] = React.useState(false);
-  const [aiProposalOpen, setAiProposalOpen] = React.useState(false);
   const [editingProject, setEditingProject] =
     React.useState<ProjectListItemDTO | null>(null);
   const [deletingProject, setDeletingProject] =
@@ -240,15 +237,6 @@ export function ProjectsView({ data, initialFilters }: ProjectsViewProps) {
               List
             </button>
           </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setAiProposalOpen(true)}
-          >
-            <Sparkles className="h-4 w-4 text-primary" />
-            AI Proposal
-          </Button>
 
           <Button
             type="button"
@@ -748,11 +736,6 @@ export function ProjectsView({ data, initialFilters }: ProjectsViewProps) {
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setDeletingProject(null);
         }}
-      />
-
-      <AiProposalDialog
-        open={aiProposalOpen}
-        onOpenChange={setAiProposalOpen}
       />
     </div>
   );

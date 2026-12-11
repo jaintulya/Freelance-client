@@ -9,9 +9,11 @@ export const clientFormSchema = z.object({
   email: z
     .string()
     .trim()
-    .min(1, "Email is required")
-    .email("Enter a valid email address")
-    .max(160, "Email cannot exceed 160 characters"),
+    .max(160, "Email cannot exceed 160 characters")
+    .refine(
+      (val) => val === "" || z.string().email().safeParse(val).success,
+      "Enter a valid email address"
+    ),
   phone: z
     .string()
     .trim()

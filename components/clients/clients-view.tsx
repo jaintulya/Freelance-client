@@ -481,18 +481,25 @@ export function ClientsView({
                   </div>
 
                   <div className="mt-5 space-y-1 font-mono text-[12.5px] text-muted-foreground">
-                    <a
-                      href={`mailto:${selectedClient.email}`}
-                      className="flex items-center gap-2 truncate hover:text-foreground hover:underline underline-offset-4"
-                    >
-                      <Mail className="h-3.5 w-3.5 shrink-0 text-primary" />
-                      <span className="truncate">{selectedClient.email}</span>
-                    </a>
+                    {selectedClient.email && (
+                      <a
+                        href={`mailto:${selectedClient.email}`}
+                        className="flex items-center gap-2 truncate hover:text-foreground hover:underline underline-offset-4"
+                      >
+                        <Mail className="h-3.5 w-3.5 shrink-0 text-primary" />
+                        <span className="truncate">{selectedClient.email}</span>
+                      </a>
+                    )}
                     {selectedClient.phone && (
                       <div className="flex items-center gap-2">
                         <Phone className="h-3.5 w-3.5 shrink-0 text-primary" />
                         <span>{selectedClient.phone}</span>
                       </div>
+                    )}
+                    {!selectedClient.email && !selectedClient.phone && (
+                      <p className="text-xs italic text-muted-foreground/75">
+                        No email or phone added yet.
+                      </p>
                     )}
                   </div>
 
@@ -664,7 +671,9 @@ export function ClientsView({
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="text-xs text-foreground">{client.email}</div>
+                    <div className="text-xs text-foreground">
+                      {client.email || "—"}
+                    </div>
                     <div className="text-xs text-muted-foreground">
                       {client.phone || "—"}
                     </div>

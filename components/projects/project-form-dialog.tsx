@@ -75,6 +75,12 @@ function ProjectFormBody({
   onCancel: () => void;
 }) {
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [budgetInput, setBudgetInput] = React.useState<string>(
+    project ? String(project.budget) : ""
+  );
+  const [agreedInput, setAgreedInput] = React.useState<string>(
+    project ? String(project.agreedAmount) : ""
+  );
   const dates = defaultStartAndDeadline();
 
   const form = useForm<ProjectFormInput>({
@@ -83,8 +89,8 @@ function ProjectFormBody({
       clientId: project?.clientId ?? defaultClientId ?? clients[0]?.id ?? "",
       title: project?.title ?? "",
       description: project?.description ?? "",
-      budget: project?.budget ?? 50000,
-      agreedAmount: project?.agreedAmount ?? 50000,
+      budget: project?.budget ?? 0,
+      agreedAmount: project?.agreedAmount ?? 0,
       startDate: project ? toDateInputValue(project.startDate) : dates.start,
       deadline: project ? toDateInputValue(project.deadline) : dates.deadline,
       status: project?.status ?? "Planning",
@@ -206,19 +212,25 @@ function ProjectFormBody({
             name="budget"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Estimated Budget (₹) *</FormLabel>
+                <FormLabel>Estimated Budget (₹)</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
                     min="0"
                     step="any"
+                    placeholder="0"
                     className="tabular-nums"
-                    value={Number.isFinite(field.value) ? field.value : ""}
-                    onChange={(e) =>
+                    value={budgetInput}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setBudgetInput(raw);
+                      const parsedNum = Number(raw);
                       field.onChange(
-                        e.target.value === "" ? 0 : Number(e.target.value)
-                      )
-                    }
+                        raw.trim() === "" || !Number.isFinite(parsedNum)
+                          ? 0
+                          : parsedNum
+                      );
+                    }}
                   />
                 </FormControl>
                 <FormMessage />
@@ -231,19 +243,25 @@ function ProjectFormBody({
             name="agreedAmount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Agreed Payment Amount (₹) *</FormLabel>
+                <FormLabel>Agreed Payment Amount (₹)</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
                     min="0"
                     step="any"
+                    placeholder="0"
                     className="tabular-nums"
-                    value={Number.isFinite(field.value) ? field.value : ""}
-                    onChange={(e) =>
+                    value={agreedInput}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setAgreedInput(raw);
+                      const parsedNum = Number(raw);
                       field.onChange(
-                        e.target.value === "" ? 0 : Number(e.target.value)
-                      )
-                    }
+                        raw.trim() === "" || !Number.isFinite(parsedNum)
+                          ? 0
+                          : parsedNum
+                      );
+                    }}
                   />
                 </FormControl>
                 <FormMessage />

@@ -29,7 +29,8 @@ const ClientSchema = new Schema<IClient>(
     },
     email: {
       type: String,
-      required: true,
+      required: false,
+      default: "",
       lowercase: true,
       trim: true,
     },
@@ -55,7 +56,13 @@ const ClientSchema = new Schema<IClient>(
   { timestamps: true }
 );
 
-ClientSchema.index({ userId: 1, email: 1 }, { unique: true });
+ClientSchema.index(
+  { userId: 1, email: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { email: { $type: "string", $gt: "" } },
+  }
+);
 ClientSchema.index({ userId: 1, createdAt: -1 });
 
 export const Client: Model<IClient> =

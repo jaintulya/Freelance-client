@@ -107,11 +107,11 @@ function ClientFormBody({
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email Address *</FormLabel>
+                <FormLabel>Email Address</FormLabel>
                 <FormControl>
                   <Input
                     type="email"
-                    placeholder="jordan@example.com"
+                    placeholder="Optional email"
                     {...field}
                   />
                 </FormControl>
@@ -129,7 +129,7 @@ function ClientFormBody({
               <FormItem>
                 <FormLabel>Company / Studio</FormLabel>
                 <FormControl>
-                  <Input placeholder="Northwind Café" {...field} />
+                  <Input placeholder="Optional company" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -143,7 +143,7 @@ function ClientFormBody({
               <FormItem>
                 <FormLabel>Phone Number</FormLabel>
                 <FormControl>
-                  <Input placeholder="+91 98204 51290" {...field} />
+                  <Input placeholder="Optional phone number" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

@@ -2,7 +2,7 @@
 
 import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { getCachedUserObjectId } from "@/lib/auth-helpers";
 import { connectDB } from "@/lib/db";
 import { logProjectActivity, serializeActivity } from "@/lib/activity-logger";
 import { serializeDeliverable } from "@/lib/deliverable-helpers";
@@ -24,12 +24,7 @@ import type {
 } from "@/types";
 
 async function getAuthenticatedUserObjectId(): Promise<mongoose.Types.ObjectId | null> {
-  const session = await auth();
-  const rawId = session?.user?.id;
-  if (!rawId || !mongoose.Types.ObjectId.isValid(rawId)) {
-    return null;
-  }
-  return new mongoose.Types.ObjectId(rawId);
+  return getCachedUserObjectId();
 }
 
 export async function listProjects(filters?: {
@@ -51,26 +46,6 @@ export async function listProjects(filters?: {
     const clientId = filters?.clientId?.trim() ?? "all";
     const priority = filters?.priority?.trim() ?? "all";
 
-    const [clientsDocs, allUserProjects] = await Promise.all([
-      Client.find({ userId })
-        .select("name company")
-        .sort({ name: 1 })
-        .lean(),
-      Project.find({ userId }).select("status").lean(),
-    ]);
-
-    const counts = {
-      total: allUserProjects.length,
-      Planning: 0,
-      "In Progress": 0,
-      "On Hold": 0,
-      Completed: 0,
-      Cancelled: 0,
-    };
-    for (const p of allUserProjects) {
-      counts[p.status] += 1;
-    }
-
     const query: Record<string, unknown> = { userId };
     if (status && status !== "all") {
       query.status = status;
@@ -91,27 +66,50 @@ export async function listProjects(filters?: {
       query.$or = [{ title: regex }, { description: regex }];
     }
 
-    const projects = await Project.find(query)
-      .populate("clientId", "name company")
-      .sort({ deadline: 1, createdAt: -1 })
-      .lean();
-
-    const projectIds = projects.map((p) => p._id);
-    const paymentAgg =
-      projectIds.length > 0
-        ? await Payment.aggregate([
-            { $match: { userId, projectId: { $in: projectIds } } },
-            {
-              $group: {
-                _id: "$projectId",
-                paidAmount: { $sum: "$amount" },
-              },
+    const [clientsDocs, allUserProjects, projects, paymentAgg] =
+      await Promise.all([
+        Client.find({ userId })
+          .select("name company")
+          .sort({ name: 1 })
+          .lean(),
+        Project.find({ userId }).select("status").lean(),
+        Project.find(query)
+          .populate("clientId", "name company")
+          .sort({ deadline: 1, createdAt: -1 })
+          .lean(),
+        Payment.aggregate<{
+          _id: mongoose.Types.ObjectId;
+          paidAmount: number;
+          discountAmount: number;
+        }>([
+          { $match: { userId } },
+          {
+            $group: {
+              _id: "$projectId",
+              paidAmount: { $sum: "$amount" },
+              discountAmount: { $sum: { $ifNull: ["$discountAmount", 0] } },
             },
-          ])
-        : [];
+          },
+        ]),
+      ]);
+
+    const counts = {
+      total: allUserProjects.length,
+      Planning: 0,
+      "In Progress": 0,
+      "On Hold": 0,
+      Completed: 0,
+      Cancelled: 0,
+    };
+    for (const p of allUserProjects) {
+      counts[p.status] += 1;
+    }
 
     const paidMap = new Map(
-      paymentAgg.map((row) => [row._id.toString(), row.paidAmount as number])
+      paymentAgg.map((row) => [
+        row._id.toString(),
+        { paid: row.paidAmount, discount: row.discountAmount ?? 0 },
+      ])
     );
 
     const projectItems: ProjectListItemDTO[] = projects.map((proj) => {
@@ -126,11 +124,12 @@ export async function listProjects(filters?: {
               company?: string;
             })
           : null;
-      const paidAmount = paidMap.get(id) ?? 0;
+      const totals = paidMap.get(id) ?? { paid: 0, discount: 0 };
+      const paidAmount = totals.paid;
       const outstandingAmount =
         proj.status === "Cancelled"
           ? 0
-          : Math.max(0, proj.agreedAmount - paidAmount);
+          : Math.max(0, proj.agreedAmount - (totals.paid + totals.discount));
 
       return {
         id,
@@ -232,11 +231,15 @@ export async function getProjectWorkspace(
         : null;
 
     const paidAmount = paymentDocs.reduce((sum, p) => sum + p.amount, 0);
+    const discountAmount = paymentDocs.reduce(
+      (sum, p) => sum + (p.discountAmount ?? 0),
+      0
+    );
     const paymentsCount = paymentDocs.length;
     const outstandingAmount =
       project.status === "Cancelled"
         ? 0
-        : Math.max(0, project.agreedAmount - paidAmount);
+        : Math.max(0, project.agreedAmount - (paidAmount + discountAmount));
     const fallbackClient = {
       name: clientObj?.name ?? "Client",
       company: clientObj?.company ?? "",
