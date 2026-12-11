@@ -1,0 +1,195 @@
+.brand-flap-slot {
+  position: relative;
+  display: inline-block;
+  height: 28px;
+  vertical-align: top;
+}
+
+.brand-flap-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 28px;
+  overflow: visible;
+  perspective: 280px;
+  transform-style: preserve-3d;
+}
+
+.brand-flap-half,
+.brand-flap-leaf {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
+}
+
+.brand-flap-half--top,
+.brand-flap-leaf--front {
+  top: 0;
+}
+
+.brand-flap-half--bottom,
+.brand-flap-leaf--back {
+  bottom: 0;
+}
+
+.brand-flap-glyph {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  height: 28px;
+  line-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-flap-half--top .brand-flap-glyph,
+.brand-flap-leaf--front .brand-flap-glyph {
+  top: 0;
+}
+
+.brand-flap-half--bottom .brand-flap-glyph,
+.brand-flap-leaf--back .brand-flap-glyph {
+  bottom: 0;
+}
+
+.brand-flap-tile.is-flipping .brand-flap-half--top {
+  animation: brand-flap-reveal var(--flap-dur, 0.68s) linear
+    var(--flap-delay, 0s) both;
+}
+
+.brand-flap-tile.is-flipping .brand-flap-half--bottom {
+  animation: brand-flap-cover var(--flap-dur, 0.68s) linear
+    var(--flap-delay, 0s) both;
+}
+
+.brand-flap-leaf--front {
+  z-index: 4;
+  transform-origin: center bottom;
+  animation: brand-flap-front var(--flap-dur, 0.68s) linear
+    var(--flap-delay, 0s) both;
+}
+
+.brand-flap-leaf--back {
+  z-index: 4;
+  transform-origin: center top;
+  transform: rotateX(90deg);
+  animation: brand-flap-back var(--flap-dur, 0.68s) linear
+    var(--flap-delay, 0s) both;
+}
+
+.brand-flap-hinge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  z-index: 6;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(217, 184, 118, 0.72),
+    transparent
+  );
+  animation: brand-flap-hinge-fade var(--flap-dur, 0.68s) ease-out
+    var(--flap-delay, 0s) both;
+}
+
+@keyframes brand-flap-front {
+  0% {
+    transform: rotateX(0deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  }
+  50% {
+    transform: rotateX(-90deg);
+    opacity: 0.45;
+  }
+  50.1%,
+  100% {
+    transform: rotateX(-90deg);
+    opacity: 0;
+  }
+}
+
+@keyframes brand-flap-back {
+  0%,
+  49.9% {
+    transform: rotateX(90deg);
+    opacity: 0;
+  }
+  50% {
+    transform: rotateX(90deg);
+    opacity: 0.55;
+    animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  }
+  100% {
+    transform: rotateX(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes brand-flap-reveal {
+  0% {
+    clip-path: inset(0 0 100% 0);
+  }
+  23% {
+    clip-path: inset(0 0 98% 0);
+  }
+  33% {
+    clip-path: inset(0 0 88% 0);
+  }
+  41% {
+    clip-path: inset(0 0 64% 0);
+  }
+  50%,
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes brand-flap-cover {
+  0%,
+  50% {
+    clip-path: inset(0 0 0 0);
+  }
+  57% {
+    clip-path: inset(56% 0 0 0);
+  }
+  64% {
+    clip-path: inset(82% 0 0 0);
+  }
+  74% {
+    clip-path: inset(95% 0 0 0);
+  }
+  100% {
+    clip-path: inset(100% 0 0 0);
+  }
+}
+
+@keyframes brand-flap-hinge-fade {
+  0% {
+    opacity: 0;
+  }
+  20%,
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-flap-half,
+  .brand-flap-leaf,
+  .brand-flap-hinge {
+    animation: none !important;
+  }
+}

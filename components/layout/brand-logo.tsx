@@ -4,37 +4,17 @@ import * as React from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import "./brand-logo.css";
 
 const WORDS_CYCLE = [
-  { text: "FreelanceFlow", holdMs: 3200 },
-  { text: "Discover", holdMs: 1850 },
-  { text: "Create", holdMs: 1850 },
-  { text: "Grow", holdMs: 1850 },
+  { text: "FreelanceFlow", holdMs: 3600 },
+  { text: "Discover", holdMs: 2500 },
+  { text: "Create", holdMs: 2500 },
+  { text: "Grow", holdMs: 2500 },
 ] as const;
 
-const UPPER_POOL = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-const NARROW_LOWER_POOL = "fijlrt";
-const WIDE_LOWER_POOL = "abcdeghkmnopqsuvwxyz";
-const REEL_ITEM_HEIGHT = 28;
-
-function pickSpinGlyph(
-  targetChar: string,
-  cycleCount: number,
-  charIdx: number,
-  step: number
-): string {
-  const isUpper = targetChar >= "A" && targetChar <= "Z";
-  const pool = isUpper
-    ? UPPER_POOL
-    : NARROW_LOWER_POOL.includes(targetChar)
-      ? NARROW_LOWER_POOL
-      : WIDE_LOWER_POOL;
-  const idx = (cycleCount * 17 + charIdx * 11 + step * 7) % pool.length;
-  const candidate = pool[idx];
-  return candidate === targetChar
-    ? pool[(idx + 2) % pool.length]
-    : candidate;
-}
+const FLAP_DURATION_SEC = 0.68;
+const FLAP_STAGGER_SEC = 0.068;
 
 export function BrandLogo({
   collapsed = false,
@@ -52,10 +32,12 @@ export function BrandLogo({
   const [tossAngle, setTossAngle] = React.useState(0);
   const [tossKey, setTossKey] = React.useState(0);
 
+  const [resumeTick, setResumeTick] = React.useState(0);
   const [cycleState, setCycleState] = React.useState({
     wordIdx: 0,
     prevText: WORDS_CYCLE[0].text as string,
     tick: 0,
+    isFlipping: false,
   });
 
   const timersRef = React.useRef<number[]>([]);
@@ -71,16 +53,16 @@ export function BrandLogo({
     return () => clearTossTimers();
   }, [clearTossTimers]);
 
-  // Automatic slot-machine lottery reel cycle: FreelanceFlow -> Discover -> Create -> Grow
+  // Automatic 3D minimal split-flap cycle: FreelanceFlow -> Discover -> Create -> Grow
   React.useEffect(() => {
     if (collapsed || prefersReducedMotion) return;
 
     const currentHold =
       cycleState.tick === 0 ? 1500 : WORDS_CYCLE[cycleState.wordIdx].holdMs;
 
-    const timeout = window.setTimeout(() => {
+    const nextTimer = window.setTimeout(() => {
       if (typeof document !== "undefined" && document.hidden) {
-        setCycleState((s) => ({ ...s }));
+        setResumeTick((t) => t + 1);
         return;
       }
       setCycleState((prev) => {
@@ -89,12 +71,33 @@ export function BrandLogo({
           wordIdx: nextIdx,
           prevText: WORDS_CYCLE[prev.wordIdx].text,
           tick: prev.tick + 1,
+          isFlipping: true,
         };
       });
     }, currentHold);
 
-    return () => window.clearTimeout(timeout);
-  }, [collapsed, prefersReducedMotion, cycleState]);
+    return () => window.clearTimeout(nextTimer);
+  }, [
+    collapsed,
+    prefersReducedMotion,
+    cycleState.wordIdx,
+    cycleState.tick,
+    resumeTick,
+  ]);
+
+  // Once all staggered flaps finish folding cleanly, settle back to crisp intact glyphs
+  React.useEffect(() => {
+    if (!cycleState.isFlipping) return;
+    const activeWord = WORDS_CYCLE[cycleState.wordIdx].text;
+    const maxCount = Math.max(cycleState.prevText.length, activeWord.length);
+    const totalMs = Math.ceil(
+      ((maxCount - 1) * FLAP_STAGGER_SEC + FLAP_DURATION_SEC) * 1000 + 120
+    );
+    const settleTimer = window.setTimeout(() => {
+      setCycleState((prev) => ({ ...prev, isFlipping: false }));
+    }, totalMs);
+    return () => window.clearTimeout(settleTimer);
+  }, [cycleState.isFlipping, cycleState.wordIdx, cycleState.prevText.length]);
 
   function handleTriggerToss() {
     if (prefersReducedMotion) return;
@@ -115,7 +118,7 @@ export function BrandLogo({
 
     const landTimer = window.setTimeout(() => {
       setTossPhase("landed");
-    }, 780);
+    }, 1150);
 
     const settleTimer = window.setTimeout(() => {
       setTossAngle((prev) =>
@@ -124,7 +127,7 @@ export function BrandLogo({
           : Math.ceil(prev / 360) * 360
       );
       setTossPhase("idle");
-    }, 1550);
+    }, 1900);
 
     timersRef.current = [landTimer, settleTimer];
   }
@@ -139,6 +142,7 @@ export function BrandLogo({
   const activeWord = WORDS_CYCLE[cycleState.wordIdx].text;
   const activeLetters = Array.from(activeWord);
   const prevLetters = Array.from(cycleState.prevText);
+  const isSettled = !cycleState.isFlipping;
 
   return (
     <div
@@ -153,7 +157,7 @@ export function BrandLogo({
       }}
       onClick={handleTriggerToss}
       className={cn(
-        "group relative inline-flex cursor-pointer items-center gap-2.5 select-none",
+        "group relative inline-flex cursor-pointer items-center gap-2 select-none",
         className
       )}
     >
@@ -190,14 +194,14 @@ export function BrandLogo({
           transition={
             tossPhase === "tossing"
               ? {
-                  duration: 0.78,
-                  times: [0, 0.3, 0.52, 0.78, 1],
-                  ease: "easeInOut",
+                  duration: 1.15,
+                  times: [0, 0.28, 0.52, 0.78, 1],
+                  ease: [0.22, 1, 0.36, 1],
                 }
               : {
                   type: "spring",
-                  stiffness: 360,
-                  damping: 24,
+                  stiffness: 210,
+                  damping: 22,
                 }
           }
           className="h-full w-full"
@@ -210,14 +214,14 @@ export function BrandLogo({
             transition={
               tossPhase === "tossing"
                 ? {
-                    duration: 0.78,
-                    ease: [0.22, 0.9, 0.32, 1],
+                    duration: 1.15,
+                    ease: [0.22, 1, 0.36, 1],
                   }
                 : {
                     type: "spring",
-                    stiffness: 240,
-                    damping: 22,
-                    mass: 0.8,
+                    stiffness: 150,
+                    damping: 20,
+                    mass: 1.05,
                   }
             }
             className="relative h-full w-full"
@@ -271,7 +275,7 @@ export function BrandLogo({
         </motion.div>
       </div>
 
-      {/* Natural-Kerning Slot-Machine Wordmark */}
+      {/* Attractive Fraunces Two-Tone Wordmark with Minimal 3D Split-Flap Animation */}
       {!collapsed && (
         <div
           aria-label="FreelanceFlow"
@@ -286,112 +290,152 @@ export function BrandLogo({
                 Flow
               </span>
             </div>
+          ) : isSettled ? (
+            <div
+              aria-hidden="true"
+              className="flex min-w-[122px] items-baseline whitespace-nowrap leading-none"
+            >
+              {activeWord === "FreelanceFlow" ? (
+                <>
+                  <span className="font-display text-[19px] font-light tracking-[-0.025em] text-foreground">
+                    Freelance
+                  </span>
+                  <span className="vault-flow-shimmer ml-[0.5px] pr-[3px] font-display text-[19.5px] font-medium italic tracking-[-0.02em]">
+                    Flow
+                  </span>
+                </>
+              ) : (
+                <span className="vault-flow-shimmer pr-[3px] font-display text-[19.5px] font-medium italic tracking-[-0.02em]">
+                  {activeWord}
+                </span>
+              )}
+            </div>
           ) : (
             <div
               aria-hidden="true"
               className="flex min-w-[122px] items-center whitespace-nowrap tracking-[-0.025em]"
             >
-              {activeLetters.map((targetChar, idx) => {
-                const isBrand = activeWord === "FreelanceFlow";
-                const isGoldChar = !isBrand || idx >= 9;
-                const isLast = idx === activeLetters.length - 1;
-                const rawPrev = prevLetters[idx];
-                const startChar =
-                  rawPrev &&
-                  NARROW_LOWER_POOL.includes(targetChar) ===
-                    NARROW_LOWER_POOL.includes(rawPrev)
-                    ? rawPrev
-                    : pickSpinGlyph(targetChar, cycleState.tick, idx, 0);
+              {(() => {
+                const prevWord = cycleState.prevText;
+                const slotCount = Math.max(
+                  prevLetters.length,
+                  activeLetters.length
+                );
 
-                // 3 intermediate lottery glyphs rolling past before settling on targetChar
-                const reelGlyphs = [
-                  startChar,
-                  pickSpinGlyph(targetChar, cycleState.tick, idx, 1),
-                  pickSpinGlyph(targetChar, cycleState.tick, idx, 2),
-                  pickSpinGlyph(targetChar, cycleState.tick, idx, 3),
-                  targetChar,
-                ];
+                return Array.from({ length: slotCount }, (_, idx) => {
+                  const prevChar = prevLetters[idx] ?? "";
+                  const targetChar = activeLetters[idx] ?? "";
+                  const isPrevBrand = prevWord === "FreelanceFlow";
+                  const isTargetBrand = activeWord === "FreelanceFlow";
+                  const prevIsGold = !isPrevBrand || idx >= 9;
+                  const targetIsGold = !isTargetBrand || idx >= 9;
+                  const isTargetLast = idx === activeLetters.length - 1;
+                  const isShrinkingOut = targetChar === "";
+                  const isGrowingIn = prevChar === "" && targetChar !== "";
 
-                const isInitialStatic = cycleState.tick === 0;
-                const settleY = -(reelGlyphs.length - 1) * REEL_ITEM_HEIGHT;
+                  // Solid high-contrast ink inside 3D flaps (gradient background-clip disappears on preserve-3d surfaces in some browsers)
+                  const flapTextClass = (gold: boolean) =>
+                    gold
+                      ? "font-display text-[19.5px] font-medium italic tracking-[-0.02em] text-primary"
+                      : "font-display text-[19px] font-light tracking-[-0.025em] text-foreground";
 
-                return (
-                  <span
-                    key={`slot-${cycleState.tick}-${idx}`}
-                    style={{
-                      height: `${REEL_ITEM_HEIGHT}px`,
-                      WebkitMaskImage:
-                        "linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)",
-                      maskImage:
-                        "linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)",
-                    }}
-                    className={cn(
-                      "relative inline-block overflow-hidden align-top",
-                      isGoldChar && isLast && "pr-[3px]",
-                      isBrand && idx === 9 && "ml-[0.5px]"
-                    )}
-                  >
-                    {/* Exact natural typographic width of targetChar — prevents wide spinning letters from stretching gaps */}
-                    <span
-                      style={{
-                        height: `${REEL_ITEM_HEIGHT}px`,
-                        lineHeight: `${REEL_ITEM_HEIGHT}px`,
+                  const delaySec = idx * FLAP_STAGGER_SEC;
+
+                  return (
+                    <motion.span
+                      key={`flap-${cycleState.tick}-${idx}`}
+                      initial={
+                        isGrowingIn ? { width: 0, opacity: 0 } : undefined
+                      }
+                      animate={{
+                        width: isShrinkingOut ? 0 : "auto",
+                        opacity: isShrinkingOut ? 0 : 1,
                       }}
+                      transition={{
+                        duration: 0.42,
+                        delay: isShrinkingOut
+                          ? delaySec + FLAP_DURATION_SEC * 0.55
+                          : delaySec,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      style={
+                        {
+                          "--flap-dur": `${FLAP_DURATION_SEC}s`,
+                          "--flap-delay": `${delaySec}s`,
+                        } as React.CSSProperties
+                      }
                       className={cn(
-                        "invisible block font-display text-[19px] select-none",
-                        isGoldChar
-                          ? "font-medium italic tracking-[-0.02em]"
-                          : "font-light tracking-[-0.025em]"
+                        "brand-flap-slot",
+                        targetIsGold && isTargetLast && targetChar && "pr-[3px]",
+                        isTargetBrand && idx === 9 && "ml-[0.5px]"
                       )}
                     >
-                      {targetChar}
-                    </span>
+                      <span className="brand-flap-tile is-flipping">
+                        {/* Natural typographic width sizer */}
+                        <span
+                          className={cn(
+                            "invisible block h-[28px] leading-[28px] select-none",
+                            flapTextClass(targetChar ? targetIsGold : prevIsGold)
+                          )}
+                        >
+                          {targetChar || prevChar}
+                        </span>
 
-                    <motion.span
-                      initial={{ y: isInitialStatic ? settleY : 0 }}
-                      animate={{ y: settleY }}
-                      transition={
-                        isInitialStatic
-                          ? { duration: 0 }
-                          : {
-                              duration: 0.6 + idx * 0.045,
-                              delay: idx * 0.022,
-                              ease: [0.16, 1, 0.3, 1],
-                            }
-                      }
-                      className="absolute inset-x-0 top-0 flex flex-col items-center will-change-transform"
-                    >
-                      {reelGlyphs.map((g, stepIdx) => {
-                        const isSpinningMid = stepIdx > 0 && stepIdx < 4;
-                        return (
+                        {/* Bottom stationary top-half: reveals next glyph as front flap drops */}
+                        <span className="brand-flap-half brand-flap-half--top">
                           <span
-                            key={stepIdx}
-                            style={{
-                              height: `${REEL_ITEM_HEIGHT}px`,
-                              lineHeight: `${REEL_ITEM_HEIGHT}px`,
-                            }}
                             className={cn(
-                              "block font-display text-[19px]",
-                              isGoldChar
-                                ? cn(
-                                    "font-medium italic tracking-[-0.02em]",
-                                    isSpinningMid
-                                      ? "text-primary/75"
-                                      : "vault-flow-shimmer"
-                                  )
-                                : isSpinningMid
-                                  ? "font-light text-primary/80"
-                                  : "font-light tracking-[-0.025em] text-foreground"
+                              "brand-flap-glyph",
+                              flapTextClass(targetIsGold)
                             )}
                           >
-                            {g}
+                            {targetChar || "\u00A0"}
                           </span>
-                        );
-                      })}
+                        </span>
+
+                        {/* Bottom stationary bottom-half: covers old glyph until new back flap lands */}
+                        <span className="brand-flap-half brand-flap-half--bottom">
+                          <span
+                            className={cn(
+                              "brand-flap-glyph",
+                              flapTextClass(prevIsGold)
+                            )}
+                          >
+                            {prevChar || "\u00A0"}
+                          </span>
+                        </span>
+
+                        {/* Falling front top flap (old char) */}
+                        <span className="brand-flap-leaf brand-flap-leaf--front">
+                          <span
+                            className={cn(
+                              "brand-flap-glyph",
+                              flapTextClass(prevIsGold)
+                            )}
+                          >
+                            {prevChar || "\u00A0"}
+                          </span>
+                        </span>
+
+                        {/* Unfolding back bottom flap (new char) */}
+                        <span className="brand-flap-leaf brand-flap-leaf--back">
+                          <span
+                            className={cn(
+                              "brand-flap-glyph",
+                              flapTextClass(targetIsGold)
+                            )}
+                          >
+                            {targetChar || "\u00A0"}
+                          </span>
+                        </span>
+
+                        {/* Subtle gold hinge glint during fold */}
+                        <span aria-hidden="true" className="brand-flap-hinge" />
+                      </span>
                     </motion.span>
-                  </span>
-                );
-              })}
+                  );
+                });
+              })()}
             </div>
           )}
         </div>
