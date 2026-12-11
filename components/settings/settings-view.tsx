@@ -46,6 +46,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { triggerAnimatedThemeChange } from "@/lib/theme-transition";
 import { cn } from "@/lib/utils";
 import {
   changePasswordSchema,
@@ -81,16 +82,16 @@ const THEME_PRESETS: Array<{
   },
   {
     id: "light",
-    title: "Daylight Studio",
-    subtitle: "Crisp White & Royal Sapphire",
+    title: "Royal Beige",
+    subtitle: "Warm Beige, Gold & Royal Blue",
     description:
-      "Clean daylight surfaces with sharp slate typography and high-contrast royal blue accents built for bright rooms.",
-    swatchBg: "#F6F8FC",
-    swatchCard: "#FFFFFF",
-    swatchText: "#0F172A",
-    swatchMuted: "#475569",
-    swatchAccent: "#1E40AF",
-    swatchBorder: "#BFDBFE",
+      "Warm champagne-beige surfaces paired with high-contrast royal blue actions and subtle antique gold accents.",
+    swatchBg: "#F6F2E9",
+    swatchCard: "#FCFAF4",
+    swatchText: "#141821",
+    swatchMuted: "#5B5549",
+    swatchAccent: "#1E3F7A",
+    swatchBorder: "#C9A45C",
   },
 ];
 
@@ -140,29 +141,17 @@ export function SettingsView({
 
   const watchedNewPassword = passwordForm.watch("newPassword") ?? "";
 
-  function applyThemeChoice(nextTheme: ThemeChoice) {
+  function applyThemeChoice(
+    nextTheme: ThemeChoice,
+    event?: React.MouseEvent<HTMLButtonElement>
+  ) {
     if (nextTheme === activeTheme) return;
 
-    const prefersReducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const docWithTransition =
-      typeof document !== "undefined"
-        ? (document as Document & {
-            startViewTransition?: (cb: () => void) => void;
-          })
-        : null;
-
-    if (docWithTransition?.startViewTransition && !prefersReducedMotion) {
-      docWithTransition.startViewTransition(() => setTheme(nextTheme));
-    } else {
-      setTheme(nextTheme);
-    }
+    triggerAnimatedThemeChange({ nextTheme, setTheme, event });
 
     toast.success(
       nextTheme === "light"
-        ? "Switched to Daylight Studio theme"
+        ? "Switched to Royal Beige theme"
         : "Switched to Vault Dark theme"
     );
   }
@@ -250,7 +239,7 @@ export function SettingsView({
           <Button asChild variant="outline">
             <MorphLink href="/profile">
               <User className="h-4 w-4" />
-              My Profile
+              Profile
             </MorphLink>
           </Button>
           <SignOutButton />
@@ -267,11 +256,11 @@ export function SettingsView({
                 Appearance &amp; Theme
               </CardTitle>
               <CardDescription className="mt-1">
-                Switch between Vault Dark (obsidian + gold) and Daylight Studio (clean white + royal sapphire). Applies across every page and component.
+                Switch between Vault Dark (obsidian + gold) and Royal Beige (warm beige + royal blue &amp; gold touch). Applies across every page and component.
               </CardDescription>
             </div>
             <Badge variant="outline" className="border-primary/40 text-primary">
-              {activeTheme === "light" ? "Daylight Studio" : "Vault Dark"}
+              {activeTheme === "light" ? "Royal Beige" : "Vault Dark"}
             </Badge>
           </div>
         </CardHeader>
@@ -284,7 +273,7 @@ export function SettingsView({
                 <button
                   key={preset.id}
                   type="button"
-                  onClick={() => applyThemeChoice(preset.id)}
+                  onClick={(e) => applyThemeChoice(preset.id, e)}
                   aria-pressed={selected}
                   className={cn(
                     "group relative flex cursor-pointer flex-col gap-4 rounded-[18px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
+import { useTheme } from "next-themes";
 import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import "./brand-logo.css";
@@ -13,8 +14,10 @@ const WORDS_CYCLE = [
   { text: "Grow", holdMs: 2600 },
 ] as const;
 
-const FLAP_DURATION_SEC = 0.56;
+const FLAP_DURATION_SEC = 0.48;
 const FLAP_STAGGER_SEC = 0.055;
+const TAIL_STAGGER_SEC = 0.045;
+const TAIL_COLLAPSE_DURATION_SEC = 0.28;
 
 export function BrandLogo({
   collapsed = false,
@@ -24,7 +27,15 @@ export function BrandLogo({
   className?: string;
 }) {
   const prefersReducedMotion = Boolean(useReducedMotion());
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = React.useState(false);
   const [hovered, setHovered] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isLight = mounted && resolvedTheme === "light";
   const hoveredRef = React.useRef(false);
   const [tossPhase, setTossPhase] = React.useState<"idle" | "tossing" | "landed">(
     "idle"
@@ -41,6 +52,11 @@ export function BrandLogo({
   });
 
   const timersRef = React.useRef<number[]>([]);
+  const measureRootRef = React.useRef<HTMLDivElement>(null);
+  const [widthsByWord, setWidthsByWord] = React.useState<
+    Record<string, number[]>
+  >({});
+  const [fontsVersion, setFontsVersion] = React.useState(0);
 
   const clearTossTimers = React.useCallback(() => {
     for (const id of timersRef.current) {
@@ -85,14 +101,57 @@ export function BrandLogo({
     resumeTick,
   ]);
 
-  // Once all staggered flaps finish folding cleanly, settle back to crisp intact glyphs
+  // Ensure accurate Fraunces letter widths once custom fonts settle
+  React.useEffect(() => {
+    if (typeof document === "undefined" || !("fonts" in document)) return;
+    let cancelled = false;
+    document.fonts.ready.then(() => {
+      if (!cancelled) setFontsVersion((v) => v + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Pre-measure exact character widths for every word cleanly once fonts settle
+  React.useLayoutEffect(() => {
+    if (collapsed || prefersReducedMotion) return;
+    const root = measureRootRef.current;
+    if (!root) return;
+
+    const measured: Record<string, number[]> = {};
+    for (const row of Array.from(root.children)) {
+      const el = row as HTMLElement;
+      const word = el.dataset.word;
+      if (!word) continue;
+      measured[word] = Array.from(el.children).map(
+        (child) => (child as HTMLElement).getBoundingClientRect().width
+      );
+    }
+    setWidthsByWord(measured);
+  }, [collapsed, prefersReducedMotion, fontsVersion]);
+
+  // Once all staggered flips and any right-to-left tail collapses complete, settle cleanly
   React.useEffect(() => {
     if (!cycleState.isFlipping) return;
-    const activeWord = WORDS_CYCLE[cycleState.wordIdx].text;
-    const maxCount = Math.max(cycleState.prevText.length, activeWord.length);
-    const totalMs = Math.ceil(
-      ((maxCount - 1) * FLAP_STAGGER_SEC + FLAP_DURATION_SEC) * 1000 + 120
-    );
+    const prevCount = cycleState.prevText.length;
+    const activeCount = WORDS_CYCLE[cycleState.wordIdx].text.length;
+
+    const replaceEndSec =
+      Math.max(0, activeCount - 1) * FLAP_STAGGER_SEC + FLAP_DURATION_SEC;
+
+    let tailEndSec = 0;
+    if (prevCount > activeCount) {
+      const tailCount = prevCount - activeCount;
+      const tailStartSec =
+        Math.max(0, activeCount - 1) * FLAP_STAGGER_SEC + 0.04;
+      tailEndSec =
+        tailStartSec +
+        Math.max(0, tailCount - 1) * TAIL_STAGGER_SEC +
+        Math.max(FLAP_DURATION_SEC, TAIL_COLLAPSE_DURATION_SEC + FLAP_DURATION_SEC * 0.42);
+    }
+
+    const totalMs = Math.ceil(Math.max(replaceEndSec, tailEndSec) * 1000 + 100);
     const settleTimer = window.setTimeout(() => {
       setCycleState((prev) => ({ ...prev, isFlipping: false }));
     }, totalMs);
@@ -235,7 +294,12 @@ export function BrandLogo({
 
             {/* FRONT FACE: Sculpted 'F' Logo Medallion */}
             <span
-              className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full border border-[var(--border-gold)] bg-[#0A0A0C] shadow-[0_0_22px_rgba(217,184,118,0.24)]"
+              className={cn(
+                "absolute inset-0 flex items-center justify-center overflow-hidden rounded-full border transition-all duration-300",
+                isLight
+                  ? "border-[#C9A45C] bg-[#0D1E3D] shadow-[0_0_18px_rgba(30,63,122,0.32),0_0_10px_rgba(201,164,92,0.28)]"
+                  : "border-[var(--border-gold)] bg-[#0A0A0C] shadow-[0_0_22px_rgba(217,184,118,0.24)]"
+              )}
               style={{
                 backfaceVisibility: "hidden",
                 WebkitBackfaceVisibility: "hidden",
@@ -248,25 +312,60 @@ export function BrandLogo({
                 width={76}
                 height={76}
                 priority
-                className="h-full w-full scale-[1.11] object-cover"
+                className={cn(
+                  "h-full w-full scale-[1.11] object-cover transition-all duration-300",
+                  isLight &&
+                    "hue-rotate-[172deg] saturate-[1.32] contrast-[1.04] brightness-[1.08]"
+                )}
               />
+              {isLight && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_22%,rgba(231,207,152,0.22),transparent_60%)] ring-1 ring-inset ring-[#E7CF98]/45"
+                />
+              )}
             </span>
 
-            {/* BACK FACE: Minted 3D Gold Coin */}
+            {/* BACK FACE: Minted 3D Coin */}
             <span
               aria-hidden="true"
-              className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full border-[1.5px] border-[#FCEAB8] shadow-[0_0_28px_rgba(217,184,118,0.52)]"
+              className={cn(
+                "absolute inset-0 flex items-center justify-center overflow-hidden rounded-full border-[1.5px] transition-all duration-300",
+                isLight
+                  ? "border-[#E7CF98] shadow-[0_0_24px_rgba(201,164,92,0.4),0_0_16px_rgba(30,63,122,0.32)]"
+                  : "border-[#FCEAB8] shadow-[0_0_28px_rgba(217,184,118,0.52)]"
+              )}
               style={{
                 backfaceVisibility: "hidden",
                 WebkitBackfaceVisibility: "hidden",
                 transform: "rotateY(180deg) translateZ(1.5px)",
-                background:
-                  "radial-gradient(circle at 30% 24%, #FFF6D6 0%, #E7CF98 34%, #D9B876 64%, #9A7126 100%)",
+                background: isLight
+                  ? "radial-gradient(circle at 30% 24%, #4B79C7 0%, #1E3F7A 58%, #13274D 100%)"
+                  : "radial-gradient(circle at 30% 24%, #FFF6D6 0%, #E7CF98 34%, #D9B876 64%, #9A7126 100%)",
               }}
             >
-              <span className="pointer-events-none absolute inset-[2.5px] rounded-full border border-dashed border-[#5A3F10]/50" />
-              <span className="pointer-events-none absolute inset-[5.5px] rounded-full border border-[#FFF4CE]/60 bg-[radial-gradient(circle_at_35%_30%,rgba(255,248,220,0.35),transparent_70%)]" />
-              <span className="relative z-10 font-display text-[17px] font-semibold leading-none text-[#2B1D05] drop-shadow-[0_1px_0_rgba(255,244,200,0.75)]">
+              <span
+                className={cn(
+                  "pointer-events-none absolute inset-[2.5px] rounded-full border border-dashed",
+                  isLight ? "border-[#E7CF98]/70" : "border-[#5A3F10]/50"
+                )}
+              />
+              <span
+                className={cn(
+                  "pointer-events-none absolute inset-[5.5px] rounded-full border",
+                  isLight
+                    ? "border-[#E7CF98]/55 bg-[radial-gradient(circle_at_35%_30%,rgba(231,207,152,0.25),transparent_70%)]"
+                    : "border-[#FFF4CE]/60 bg-[radial-gradient(circle_at_35%_30%,rgba(255,248,220,0.35),transparent_70%)]"
+                )}
+              />
+              <span
+                className={cn(
+                  "relative z-10 font-display text-[17px] font-semibold leading-none",
+                  isLight
+                    ? "text-[#F7E6B8] drop-shadow-[0_1px_1px_rgba(15,23,42,0.6)]"
+                    : "text-[#2B1D05] drop-shadow-[0_1px_0_rgba(255,244,200,0.75)]"
+                )}
+              >
                 ₹
               </span>
             </span>
@@ -292,10 +391,41 @@ export function BrandLogo({
           ) : (
             <div
               aria-hidden="true"
-              className="flex min-w-[126px] items-center whitespace-nowrap"
+              className="relative flex min-w-[132px] items-center whitespace-nowrap"
             >
+              {/* Hidden exact Fraunces letter-width probes calibrated for all cycle words */}
+              <div
+                ref={measureRootRef}
+                aria-hidden="true"
+                className="pointer-events-none invisible fixed left-[-9999px] top-[-9999px] whitespace-nowrap"
+              >
+                {WORDS_CYCLE.map(({ text: word }) => (
+                  <span
+                    key={word}
+                    data-word={word}
+                    className="inline-flex whitespace-nowrap"
+                  >
+                    {Array.from(word).map((ch, i) => (
+                      <span
+                        key={`${word}-${i}`}
+                        className={cn(
+                          "inline-block h-[28px] leading-[28px]",
+                          word !== "FreelanceFlow" || i >= 9
+                            ? "font-display text-[19px] font-medium italic"
+                            : "font-display text-[19px] font-light"
+                        )}
+                      >
+                        {ch}
+                      </span>
+                    ))}
+                  </span>
+                ))}
+              </div>
+
               {(() => {
                 const prevWord = cycleState.prevText;
+                const prevWidths = widthsByWord[prevWord];
+                const nextWidths = widthsByWord[activeWord];
                 const slotCount = cycleState.isFlipping
                   ? Math.max(prevLetters.length, activeLetters.length)
                   : activeLetters.length;
@@ -317,59 +447,93 @@ export function BrandLogo({
                   // Unified typography & colors across BOTH flipping and settled states (0px post-landing shift)
                   const letterClass = (gold: boolean) =>
                     gold
-                      ? "font-display text-[19px] font-medium italic text-primary drop-shadow-[0_0_8px_rgba(217,184,118,0.2)]"
+                      ? "font-display text-[19px] font-medium italic text-primary drop-shadow-[0_0_8px_var(--accent-shadow)]"
                       : "font-display text-[19px] font-light text-foreground";
 
-                  const delaySec = idx * FLAP_STAGGER_SEC;
+                  // Forward left-to-right stagger for replacements & growing chars;
+                  // Right-to-left stagger after target word begins completing for shrinking tail chars
+                  const tailStartSec =
+                    Math.max(0, activeLetters.length - 1) * FLAP_STAGGER_SEC +
+                    0.04;
+                  const reverseTailIdx = Math.max(
+                    0,
+                    prevLetters.length - 1 - idx
+                  );
+                  const flapDelaySec = isShrinkingOut
+                    ? tailStartSec + reverseTailIdx * TAIL_STAGGER_SEC
+                    : idx * FLAP_STAGGER_SEC;
+
+                  const prevW = prevWidths?.[idx];
+                  const nextW = nextWidths?.[idx];
+
+                  const animatedWidth: number | "auto" = !cycleState.isFlipping
+                    ? (nextW ?? "auto")
+                    : isShrinkingOut
+                      ? 0
+                      : (nextW ?? "auto");
 
                   return (
                     <motion.span
-                      key={
-                        cycleState.isFlipping
-                          ? `slot-${cycleState.tick}-${idx}`
-                          : `slot-static-${cycleState.wordIdx}-${idx}`
-                      }
+                      key={`slot-${idx}`}
                       initial={
-                        isGrowingIn ? { width: 0, opacity: 0 } : false
+                        isGrowingIn
+                          ? { width: 0, opacity: 0 }
+                          : { width: prevW ?? nextW ?? "auto", opacity: 1 }
                       }
                       animate={{
-                        width: isShrinkingOut ? 0 : "auto",
+                        width: animatedWidth,
                         opacity: isShrinkingOut ? 0 : 1,
                       }}
                       transition={{
-                        duration: 0.34,
-                        delay: isShrinkingOut
-                          ? delaySec + FLAP_DURATION_SEC * 0.48
-                          : delaySec,
-                        ease: [0.22, 1, 0.36, 1],
+                        width: isShrinkingOut
+                          ? {
+                              duration: TAIL_COLLAPSE_DURATION_SEC,
+                              delay: flapDelaySec + FLAP_DURATION_SEC * 0.42,
+                              ease: [0.22, 1, 0.36, 1],
+                            }
+                          : {
+                              duration: FLAP_DURATION_SEC * 0.85,
+                              delay: flapDelaySec,
+                              ease: [0.22, 1, 0.36, 1],
+                            },
+                        opacity: isShrinkingOut
+                          ? {
+                              duration: TAIL_COLLAPSE_DURATION_SEC * 0.8,
+                              delay: flapDelaySec + FLAP_DURATION_SEC * 0.45,
+                              ease: "easeOut",
+                            }
+                          : isGrowingIn
+                            ? {
+                                duration: FLAP_DURATION_SEC * 0.65,
+                                delay: flapDelaySec,
+                                ease: "easeOut",
+                              }
+                            : { duration: 0.12 },
                       }}
                       style={
                         {
                           "--flap-dur": `${FLAP_DURATION_SEC}s`,
-                          "--flap-delay": `${delaySec}s`,
+                          "--flap-delay": `${flapDelaySec}s`,
                         } as React.CSSProperties
                       }
                       className={cn(
                         "brand-flap-slot",
-                        isTargetBrand && idx === 9 && "ml-[1px]"
+                        (isTargetBrand || (cycleState.isFlipping && isPrevBrand)) &&
+                          idx === 9 &&
+                          "ml-[1px]"
                       )}
                     >
                       <span
+                        key={
+                          cycleState.isFlipping
+                            ? `tile-flip-${cycleState.tick}`
+                            : "tile-static"
+                        }
                         className={cn(
                           "brand-flap-tile",
                           cycleState.isFlipping && "is-flipping"
                         )}
                       >
-                        {/* Constant typographic width sizer across flipping & settled states */}
-                        <span
-                          className={cn(
-                            "invisible block h-[28px] leading-[28px] select-none",
-                            letterClass(targetChar ? targetIsGold : prevIsGold)
-                          )}
-                        >
-                          {targetChar || prevChar}
-                        </span>
-
                         {cycleState.isFlipping ? (
                           <>
                             <span className="brand-flap-half brand-flap-half--top">

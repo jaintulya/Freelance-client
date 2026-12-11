@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTheme } from "next-themes";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Volume2, VolumeX } from "lucide-react";
 import { GoldCoinStaticFallback } from "@/components/three/gold-coin-fallback";
@@ -18,7 +19,8 @@ const BURST_PARTICLES = Array.from({ length: 16 }, (_, idx) => {
     id: idx,
     dx: Math.round(Math.cos(angle) * dist),
     dy: Math.round(Math.sin(angle) * dist - 14),
-    color: idx % 4 === 0 ? "#F7E6B8" : idx % 3 === 0 ? "#86B79A" : "#D9B876",
+    darkColor: idx % 4 === 0 ? "#F7E6B8" : idx % 3 === 0 ? "#86B79A" : "#D9B876",
+    lightColor: idx % 4 === 0 ? "#E7CF98" : idx % 3 === 0 ? "#C9A45C" : "#1E3F7A",
     size: idx % 2 === 0 ? 6 : 4,
   };
 });
@@ -31,14 +33,19 @@ export function VaultCoinStage({
   className?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = React.useState(false);
   const [muted, setMuted] = React.useState(false);
   const [animatingDropKey, setAnimatingDropKey] = React.useState<number | null>(
     null
   );
 
   React.useEffect(() => {
+    setMounted(true);
     setMuted(isVaultSoundMuted());
   }, []);
+
+  const isLight = mounted && resolvedTheme === "light";
 
   React.useEffect(() => {
     if (dropCount <= 0) return;
@@ -126,9 +133,9 @@ export function VaultCoinStage({
                     style={{
                       width: p.size,
                       height: p.size,
-                      backgroundColor: p.color,
+                      backgroundColor: isLight ? p.lightColor : p.darkColor,
                     }}
-                    className="absolute rounded-full shadow-[0_0_8px_rgba(217,184,118,0.8)]"
+                    className="absolute rounded-full shadow-[0_0_8px_var(--accent-shadow)]"
                   />
                 ))}
               </div>

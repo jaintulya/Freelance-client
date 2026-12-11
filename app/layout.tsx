@@ -117,13 +117,14 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${fraunces.variable} ${manrope.variable} ${dmMono.variable} ${plusJakarta.variable} ${spaceGrotesk.variable} ${poppins.variable} ${oswald.variable} ${bebasNeue.variable} ${playfair.variable} ${cormorant.variable} ${cinzel.variable} ${dancingScript.variable} ${caveat.variable}`}
+      className={`dark ${fraunces.variable} ${manrope.variable} ${dmMono.variable} ${plusJakarta.variable} ${spaceGrotesk.variable} ${poppins.variable} ${oswald.variable} ${bebasNeue.variable} ${playfair.variable} ${cormorant.variable} ${cinzel.variable} ${dancingScript.variable} ${caveat.variable}`}
     >
       <body className="min-h-screen bg-background text-foreground">
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
           enableSystem={false}
+          storageKey="freelanceflow-vault-theme"
           disableTransitionOnChange={false}
         >
           <SmoothScrollProvider>

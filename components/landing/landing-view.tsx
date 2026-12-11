@@ -10,6 +10,7 @@ import { ArrowRight, Bot, Check, ChevronDown, FileText, FolderKanban, ShieldChec
 import { useTheme } from "next-themes";
 import { OdometerNumber } from "@/components/dashboard/odometer-number";
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { GoldSealStamp } from "@/components/projects/gold-seal-stamp";
 import { Shuffle } from "@/components/react-bits/shuffle";
 import { TextLoop } from "@/components/react-bits/text-loop";
@@ -270,7 +271,7 @@ export function LandingView() {
       {/* Ambient radial gold backdrop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_920px_560px_at_72%_6%,rgba(37,99,235,0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_920px_580px_at_72%_6%,rgba(217,184,118,0.16),transparent_70%)]"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_920px_560px_at_72%_6%,rgba(201,164,92,0.12),transparent_70%),radial-gradient(ellipse_620px_420px_at_18%_62%,rgba(30,63,122,0.07),transparent_70%)] dark:bg-[radial-gradient(ellipse_920px_580px_at_72%_6%,rgba(217,184,118,0.16),transparent_70%)]"
       />
 
       {/* Sticky Editorial Header */}
@@ -314,6 +315,7 @@ export function LandingView() {
           </nav>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
+            <ThemeToggle />
             <Link
               href="/login"
               className="inline-flex h-10 items-center rounded-full px-3.5 font-sans text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -498,16 +500,16 @@ export function LandingView() {
             curviness={26}
             tilt={-1.5}
             cross
-            crossColor={isLightTheme ? "#DBEAFE" : "#18181B"}
+            crossColor={isLightTheme ? "#E7CF98" : "#18181B"}
             crossAngle={9}
             fontSize={28}
             fontWeight={700}
             letterSpacing={2.2}
             uppercase
             ribbon
-            ribbonColor={isLightTheme ? "#1E40AF" : "#D9B876"}
+            ribbonColor={isLightTheme ? "#1E3F7A" : "#D9B876"}
             ribbonWidth={58}
-            color={isLightTheme ? "#FFFFFF" : "#17140D"}
+            color={isLightTheme ? "#FFFDF8" : "#17140D"}
             edgeFade={0.42}
             scrollBoost={0.9}
             draggable

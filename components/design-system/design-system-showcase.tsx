@@ -183,7 +183,7 @@ export function DesignSystemShowcase() {
 
           <div className="flex items-center gap-2.5">
             <Button asChild variant="outline" size="sm">
-              <Link href="/settings">Theme Settings</Link>
+              <Link href="/settings">Settings</Link>
             </Button>
             <Button asChild variant="outline" size="sm">
               <Link href="/login">

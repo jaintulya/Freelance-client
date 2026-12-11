@@ -198,8 +198,8 @@ export function SidebarUserFooter({
           <Link
             href="/settings"
             onClick={onNavigate}
-            aria-label="Settings & Theme"
-            title="Settings & Theme"
+            aria-label="Settings"
+            title="Settings"
             className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Settings className="h-3.5 w-3.5" />
@@ -267,8 +267,8 @@ export function SidebarUserFooter({
             <Link
               href="/settings"
               onClick={onNavigate}
-              aria-label="Settings & Theme"
-              title="Settings & Theme"
+              aria-label="Settings"
+              title="Settings"
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Settings className="h-3.5 w-3.5" />

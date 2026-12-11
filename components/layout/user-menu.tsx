@@ -69,13 +69,13 @@ export function UserMenu({ user }: { user: UserDTO }) {
         <DropdownMenuItem asChild>
           <Link href="/profile" className="cursor-pointer">
             <UserIcon className="h-3.5 w-3.5" />
-            <span>My profile</span>
+            <span>Profile</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/settings" className="cursor-pointer">
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span>Settings &amp; theme</span>
+            <span>Settings</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

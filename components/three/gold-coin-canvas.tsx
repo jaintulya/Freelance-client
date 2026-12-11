@@ -10,7 +10,7 @@ interface PointerVector {
   y: number;
 }
 
-function createCoinTextures(emblem: string) {
+function createCoinTextures(emblem: string, isSapphire: boolean) {
   const size = 512;
   const center = size / 2;
 
@@ -30,7 +30,7 @@ function createCoinTextures(emblem: string) {
   const rCtx = roughCanvas.getContext("2d");
 
   if (cCtx && bCtx && rCtx) {
-    // 1. Color texture: warm brushed gold radial sheen
+    // 1. Color texture: brushed metallic gold (dark) or royal sapphire (light)
     const bgGrad = cCtx.createRadialGradient(
       center * 0.72,
       center * 0.64,
@@ -39,9 +39,15 @@ function createCoinTextures(emblem: string) {
       center,
       center
     );
-    bgGrad.addColorStop(0, "#F5E2AE");
-    bgGrad.addColorStop(0.55, "#D9B876");
-    bgGrad.addColorStop(1, "#AC8640");
+    if (isSapphire) {
+      bgGrad.addColorStop(0, "#3D6CB9");
+      bgGrad.addColorStop(0.55, "#1E3F7A");
+      bgGrad.addColorStop(1, "#13274D");
+    } else {
+      bgGrad.addColorStop(0, "#F5E2AE");
+      bgGrad.addColorStop(0.55, "#D9B876");
+      bgGrad.addColorStop(1, "#AC8640");
+    }
     cCtx.fillStyle = bgGrad;
     cCtx.fillRect(0, 0, size, size);
 
@@ -49,8 +55,11 @@ function createCoinTextures(emblem: string) {
     for (let r = 36; r < center; r += 3) {
       cCtx.beginPath();
       cCtx.arc(center, center, r, 0, Math.PI * 2);
-      cCtx.strokeStyle =
-        r % 6 === 0
+      cCtx.strokeStyle = isSapphire
+        ? r % 6 === 0
+          ? "rgba(231, 207, 152, 0.14)"
+          : "rgba(12, 24, 52, 0.14)"
+        : r % 6 === 0
           ? "rgba(255, 244, 214, 0.09)"
           : "rgba(96, 68, 22, 0.08)";
       cCtx.lineWidth = 1;
@@ -65,7 +74,9 @@ function createCoinTextures(emblem: string) {
       cCtx.beginPath();
       cCtx.moveTo(center + Math.cos(angle) * inner, center + Math.sin(angle) * inner);
       cCtx.lineTo(center + Math.cos(angle) * outer, center + Math.sin(angle) * outer);
-      cCtx.strokeStyle = "rgba(116, 84, 28, 0.32)";
+      cCtx.strokeStyle = isSapphire
+        ? "rgba(231, 207, 152, 0.42)"
+        : "rgba(116, 84, 28, 0.32)";
       cCtx.lineWidth = i % 5 === 0 ? 2.2 : 1.1;
       cCtx.stroke();
     }
@@ -74,7 +85,7 @@ function createCoinTextures(emblem: string) {
     cCtx.font = "400 220px Georgia, serif";
     cCtx.textAlign = "center";
     cCtx.textBaseline = "middle";
-    cCtx.fillStyle = "#E6C783";
+    cCtx.fillStyle = isSapphire ? "#F5E2AE" : "#E6C783";
     cCtx.fillText(emblem, center, center + 12);
 
     // 2. Bump texture: raised outer rim, inner collar, ticks & embossed emblem
@@ -148,12 +159,14 @@ function GoldCoinMesh({
   emblem,
   paused,
   spinSpeed,
+  isSapphire,
   interactive = true,
   pointerRef,
 }: {
   emblem: string;
   paused: boolean;
   spinSpeed: number;
+  isSapphire: boolean;
   interactive?: boolean;
   pointerRef?: React.RefObject<PointerVector>;
 }) {
@@ -161,7 +174,10 @@ function GoldCoinMesh({
   const tiltRef = React.useRef<THREE.Group>(null);
   const spinRef = React.useRef<THREE.Group>(null);
 
-  const textures = React.useMemo(() => createCoinTextures(emblem), [emblem]);
+  const textures = React.useMemo(
+    () => createCoinTextures(emblem, isSapphire),
+    [emblem, isSapphire]
+  );
 
   React.useEffect(() => {
     return () => {
@@ -206,8 +222,8 @@ function GoldCoinMesh({
     }
   });
 
-  const rimColor = "#C9A152";
-  const brightRimColor = "#E7CF98";
+  const rimColor = isSapphire ? "#C9A45C" : "#C9A152";
+  const brightRimColor = isSapphire ? "#E7CF98" : "#E7CF98";
 
   return (
     <group ref={floatRef}>
@@ -299,6 +315,7 @@ export default function GoldCoinCanvas({
   emblem = "₹",
   paused = false,
   spinSpeed = 0.52,
+  variant = "gold",
   interactive = true,
   pointerRef,
   onReady,
@@ -306,10 +323,13 @@ export default function GoldCoinCanvas({
   emblem?: string;
   paused?: boolean;
   spinSpeed?: number;
+  variant?: "gold" | "sapphire";
   interactive?: boolean;
   pointerRef?: React.RefObject<PointerVector>;
   onReady?: () => void;
 }) {
+  const isSapphire = variant === "sapphire";
+
   return (
     <Canvas
       dpr={[1, 2]}
@@ -321,7 +341,7 @@ export default function GoldCoinCanvas({
       }}
       className="h-full w-full"
     >
-      <ambientLight intensity={0.42} />
+      <ambientLight intensity={0.45} />
       <directionalLight
         position={[4, 5, 5]}
         intensity={1.9}
@@ -330,12 +350,20 @@ export default function GoldCoinCanvas({
       <directionalLight
         position={[-4, 3, -5]}
         intensity={1.55}
-        color="#FFE7AE"
+        color={isSapphire ? "#DCE8FF" : "#FFE7AE"}
       />
-      <pointLight position={[-4, -2, 3]} intensity={1.3} color="#D9B876" />
-      <pointLight position={[4, -2, -3]} intensity={1.15} color="#E7CF98" />
+      <pointLight
+        position={[-4, -2, 3]}
+        intensity={1.3}
+        color={isSapphire ? "#60A5FA" : "#D9B876"}
+      />
+      <pointLight
+        position={[4, -2, -3]}
+        intensity={1.15}
+        color="#E7CF98"
+      />
 
-      <Environment resolution={256} frames={1}>
+      <Environment key={variant} resolution={256} frames={1}>
         <Lightformer
           form="rect"
           intensity={2.4}
@@ -347,7 +375,7 @@ export default function GoldCoinCanvas({
         <Lightformer
           form="rect"
           intensity={3.0}
-          color="#F3D899"
+          color={isSapphire ? "#E7CF98" : "#F3D899"}
           scale={[3, 8, 1]}
           position={[-5, 2, 4]}
           target={[0, 0, 0]}
@@ -355,7 +383,7 @@ export default function GoldCoinCanvas({
         <Lightformer
           form="rect"
           intensity={2.4}
-          color="#F3D899"
+          color={isSapphire ? "#93C5FD" : "#F3D899"}
           scale={[5, 8, 1]}
           position={[0, 2, -6]}
           target={[0, 0, 0]}
@@ -382,18 +410,19 @@ export default function GoldCoinCanvas({
         emblem={emblem}
         paused={paused}
         spinSpeed={spinSpeed}
+        isSapphire={isSapphire}
         interactive={interactive}
         pointerRef={pointerRef}
       />
 
       <ContactShadows
         position={[0, -1.62, 0]}
-        opacity={0.28}
+        opacity={isSapphire ? 0.22 : 0.28}
         scale={5.2}
         blur={2.8}
         far={3.5}
         frames={1}
-        color="#070604"
+        color={isSapphire ? "#0F172A" : "#070604"}
       />
     </Canvas>
   );

@@ -29,8 +29,8 @@
 .brand-flap-half,
 .brand-flap-leaf {
   position: absolute;
-  left: -2px;
-  right: -2px;
+  left: -4px;
+  right: -4px;
   height: 50%;
   overflow: hidden;
   backface-visibility: hidden;
@@ -50,8 +50,8 @@
 
 .brand-flap-glyph {
   position: absolute;
-  left: 2px;
-  right: 2px;
+  left: 4px;
+  right: 4px;
   height: 28px;
   line-height: 28px;
   display: flex;
@@ -105,7 +105,7 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(217, 184, 118, 0.72),
+    var(--gold),
     transparent
   );
   animation: brand-flap-hinge-fade var(--flap-dur, 0.56s) ease-out

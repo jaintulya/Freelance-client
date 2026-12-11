@@ -191,7 +191,7 @@ export function ProfileView({
           <Button asChild variant="outline">
             <MorphLink href="/settings">
               <Settings className="h-4 w-4" />
-              Settings &amp; Theme
+              Settings
             </MorphLink>
           </Button>
           <SignOutButton />

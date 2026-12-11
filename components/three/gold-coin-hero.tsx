@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
+import { useTheme } from "next-themes";
 import { useReducedMotion } from "framer-motion";
 import { GoldCoinStaticFallback } from "@/components/three/gold-coin-fallback";
 import { cn } from "@/lib/utils";
@@ -65,6 +66,8 @@ export function GoldCoinHero({
   className?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const pointerRef = React.useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const [inView, setInView] = React.useState(true);
@@ -72,8 +75,12 @@ export function GoldCoinHero({
   const [canvasReady, setCanvasReady] = React.useState(false);
 
   React.useEffect(() => {
+    setMounted(true);
     setWebglAvailable(supportsWebGL());
   }, []);
+
+  const coinVariant =
+    mounted && resolvedTheme === "light" ? "sapphire" : "gold";
 
   React.useEffect(() => {
     const el = containerRef.current;
@@ -188,7 +195,11 @@ export function GoldCoinHero({
           shouldRenderCanvas && canvasReady ? "opacity-0" : "opacity-100"
         )}
       >
-        <GoldCoinStaticFallback emblem={emblem} size={size} />
+        <GoldCoinStaticFallback
+          emblem={emblem}
+          size={size}
+          variant={coinVariant}
+        />
       </div>
 
       {/* Lazy code-split 3D PBR Coin */}
@@ -205,6 +216,7 @@ export function GoldCoinHero({
               emblem={emblem}
               paused={!inView || Boolean(prefersReducedMotion)}
               spinSpeed={spinSpeed}
+              variant={coinVariant}
               interactive={interactive}
               pointerRef={interactive ? pointerRef : undefined}
               onReady={() => setCanvasReady(true)}

@@ -51,7 +51,7 @@ export function DashboardShell({
         aria-label="Workspace sidebar"
         className={cn(
           "sticky top-0 hidden h-screen shrink-0 flex-col justify-between border-r border-border bg-background/95 px-4 py-6 transition-[width] duration-200 md:flex",
-          collapsed ? "w-[76px] items-center px-2.5" : "w-[240px]"
+          collapsed ? "w-[76px] items-center px-2.5" : "w-[252px]"
         )}
       >
         <div className="flex min-h-0 flex-1 flex-col gap-7 w-full">
@@ -72,7 +72,7 @@ export function DashboardShell({
               onClick={() => setCollapsed((prev) => !prev)}
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-[var(--border-gold)] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-[var(--border-gold)] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {collapsed ? (
                 <ChevronRight className="h-3.5 w-3.5" />

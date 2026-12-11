@@ -164,18 +164,6 @@ export function CommandPalette() {
         },
       },
       {
-        id: "act-theme-settings",
-        group: "Actions",
-        label: "Appearance & Theme Settings",
-        subtitle: "Switch between Vault Dark and Daylight Studio themes in Settings",
-        keywords: "theme dark light daylight mode appearance color settings",
-        icon: SlidersHorizontal,
-        onSelect: () => {
-          setOpen(false);
-          router.push("/settings");
-        },
-      },
-      {
         id: "act-vaulta",
         group: "Actions",
         label: "Search with Vaulta AI (Search only)",
@@ -268,7 +256,7 @@ export function CommandPalette() {
       {
         id: "nav-profile",
         group: "Navigate",
-        label: "My Profile",
+        label: "Profile",
         subtitle: "Studio identity, services, billing currency & bio",
         keywords: "profile studio bio rate currency identity",
         icon: UserIcon,
@@ -280,8 +268,8 @@ export function CommandPalette() {
       {
         id: "nav-settings",
         group: "Navigate",
-        label: "Settings & Theme",
-        subtitle: "Appearance theme, password security & account controls",
+        label: "Settings",
+        subtitle: "Appearance, password security & account controls",
         keywords: "settings theme appearance dark light password security",
         icon: SlidersHorizontal,
         onSelect: () => {
