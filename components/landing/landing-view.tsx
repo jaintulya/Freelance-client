@@ -21,6 +21,7 @@ import { OdometerNumber } from "@/components/dashboard/odometer-number";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { GoldSealStamp } from "@/components/projects/gold-seal-stamp";
+import { TextLoop } from "@/components/react-bits/text-loop";
 import { GoldCoinHero } from "@/components/three/gold-coin-hero";
 import { cn } from "@/lib/utils";
 
@@ -292,7 +293,7 @@ export function LandingView() {
 
       <main className="relative">
         {/* HERO SECTION */}
-        <section className="mx-auto max-w-[1320px] px-5 pt-12 pb-20 sm:px-8 sm:pt-16 lg:px-12 lg:pt-20 lg:pb-28">
+        <section className="mx-auto max-w-[1320px] px-5 pt-12 pb-12 sm:px-8 sm:pt-16 sm:pb-14 lg:px-12 lg:pt-20 lg:pb-16">
           <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
             {/* Editorial Copy Column */}
             <div className="space-y-8 lg:col-span-7">
@@ -424,6 +425,38 @@ export function LandingView() {
               </div>
             </div>
           </div>
+        </section>
+
+        {/* KINETIC VAULT TICKER RIBBON */}
+        <section
+          aria-label="FreelanceFlow Kinetic Studio Ribbon"
+          className="relative flex h-[200px] w-full items-center justify-center overflow-hidden sm:h-[250px] lg:h-[290px]"
+        >
+          <TextLoop
+            text="MANAGE CLIENTS · TRACK PROJECTS · DELIVERABLES · INVOICES · PAYMENTS"
+            shape="wave"
+            speed={84}
+            direction="forward"
+            separator="✦"
+            curviness={26}
+            tilt={-1.5}
+            cross
+            crossColor="#18181B"
+            crossAngle={9}
+            fontSize={28}
+            fontWeight={700}
+            letterSpacing={2.2}
+            uppercase
+            ribbon
+            ribbonColor="#D9B876"
+            ribbonWidth={58}
+            color="#17140D"
+            edgeFade={0.42}
+            scrollBoost={0.9}
+            draggable
+            pauseOnHover
+            className="min-w-full shrink-0 font-sans"
+          />
         </section>
 
         {/* SECTION 2: INTERACTIVE VAULT PREVIEW */}
