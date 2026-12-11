@@ -2,58 +2,60 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Light "Ivory" Theme (cream + deep ink + warm gold) */
+/* Light "Daylight Studio" Theme (Crisp White + Slate Ink + Royal Sapphire) */
 :root,
 .light {
-  --background: #f7f4ec;
-  --foreground: #17140d;
-  --card: #fcfbf7;
-  --card-foreground: #17140d;
-  --popover: #fcfbf7;
-  --popover-foreground: #17140d;
-  --primary: #c9a45c;
-  --primary-foreground: #17140d;
-  --secondary: #efeae0;
-  --secondary-foreground: #17140d;
-  --muted: #ebe5d8;
-  --muted-foreground: #6e685c;
-  --accent: #c9a45c;
-  --accent-foreground: #17140d;
-  --destructive: #b84a32;
-  --destructive-foreground: #fcfbf7;
-  --border: #e1dacb;
-  --border-gold: #c9a45c;
-  --border-gold-soft: #d9c8a5;
-  --input: #d5cdbd;
+  --background: #f6f8fc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #1e40af;
+  --primary-foreground: #ffffff;
+  --secondary: #edf2f9;
+  --secondary-foreground: #0f172a;
+  --muted: #e2e8f0;
+  --muted-foreground: #475569;
+  --accent: #1e40af;
+  --accent-foreground: #ffffff;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #dbe3ef;
+  --border-gold: #93c5fd;
+  --border-gold-soft: #bfdbfe;
+  --input: #cbd5e1;
   --input-bg: #ffffff;
-  --ring: #c9a45c;
+  --ring: #2563eb;
   --radius: 0.875rem;
   --radius-card: 1.25rem;
-  --gold: #b88e3d;
-  --gold-bright: #e7cf98;
-  --gold-deep: #c9a45c;
-  --positive: #2d6a4f;
-  --negative: #b84a32;
-  --surface-gradient: linear-gradient(180deg, #ffffff 0%, #f5f1e6 100%);
-  --surface-hero: linear-gradient(135deg, #f3ead3 0%, #fcfbf7 65%);
-  --surface-gold: linear-gradient(160deg, #e7cf98 0%, #c9a45c 100%);
+  --gold: #1e40af;
+  --gold-bright: #3b82f6;
+  --gold-deep: #1e3a8a;
+  --positive: #15803d;
+  --negative: #dc2626;
+  --surface-gradient: linear-gradient(180deg, #ffffff 0%, #f1f5fb 100%);
+  --surface-hero: linear-gradient(135deg, #eff6ff 0%, #ffffff 70%);
+  --surface-gold: linear-gradient(155deg, #2563eb 0%, #1e3a8a 100%);
+  --surface-progress: linear-gradient(90deg, #2563eb 0%, #1e40af 100%);
+  --accent-shadow: rgba(37, 99, 235, 0.35);
   --page-glow: radial-gradient(
       ellipse 900px 520px at 78% 8%,
-      rgba(201, 164, 92, 0.14),
+      rgba(37, 99, 235, 0.08),
       transparent 70%
     ),
     radial-gradient(
       ellipse 700px 500px at 5% 95%,
-      rgba(201, 164, 92, 0.08),
+      rgba(30, 64, 175, 0.05),
       transparent 70%
     );
 
-  /* Editorial status palette harmonized with Vault theme */
-  --status-completed: #2d6a4f;
-  --status-in-progress: #b88e3d;
-  --status-planning: #6e685c;
-  --status-on-hold: #8f6f33;
-  --status-cancelled: #b84a32;
+  /* Editorial status palette harmonized with Daylight Studio theme */
+  --status-completed: #15803d;
+  --status-in-progress: #1e40af;
+  --status-planning: #475569;
+  --status-on-hold: #0369a1;
+  --status-cancelled: #dc2626;
 }
 
 /* Primary Default Theme: "The Vault" (Deep Charcoal + Burnished Gold) */
@@ -90,6 +92,8 @@
   --surface-gradient: linear-gradient(180deg, #1a1a1d 0%, #141416 100%);
   --surface-hero: linear-gradient(135deg, #211d14 0%, #141416 60%);
   --surface-gold: linear-gradient(160deg, #e7cf98 0%, #c9a45c 100%);
+  --surface-progress: linear-gradient(90deg, #b8964f 0%, #e7cf98 100%);
+  --accent-shadow: rgba(217, 184, 118, 0.5);
   --page-glow: radial-gradient(
       ellipse 900px 520px at 78% 10%,
       rgba(217, 184, 118, 0.16),
@@ -175,7 +179,7 @@
 
 .vault-gold-surface {
   background: var(--surface-gold);
-  color: #17140d;
+  color: var(--primary-foreground);
 }
 
 .vault-eyebrow {
@@ -250,11 +254,11 @@
 .vault-flow-shimmer {
   background-image: linear-gradient(
     115deg,
-    #8f6a20 0%,
-    #c9a45c 35%,
-    #f1d898 50%,
-    #c9a45c 65%,
-    #8f6a20 100%
+    #1e3a8a 0%,
+    #2563eb 35%,
+    #60a5fa 50%,
+    #2563eb 65%,
+    #1e3a8a 100%
   );
   background-size: 220% 100%;
   -webkit-background-clip: text;

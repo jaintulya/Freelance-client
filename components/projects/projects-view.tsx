@@ -186,7 +186,7 @@ export function ProjectsView({ data, initialFilters }: ProjectsViewProps) {
     <div className="relative space-y-7">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_820px_500px_at_60%_0%,rgba(184,142,61,0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_820px_500px_at_60%_0%,rgba(217,184,118,0.13),transparent_70%)]"
+        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_820px_500px_at_60%_0%,rgba(37,99,235,0.07),transparent_70%)] dark:bg-[radial-gradient(ellipse_820px_500px_at_60%_0%,rgba(217,184,118,0.13),transparent_70%)]"
       />
 
       {/* Editorial Header */}

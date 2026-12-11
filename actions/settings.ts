@@ -144,6 +144,7 @@ export async function updatePasswordInSettingsAction(
     await user.save();
 
     revalidatePath("/settings");
+    revalidatePath("/profile");
 
     return {
       success: true,

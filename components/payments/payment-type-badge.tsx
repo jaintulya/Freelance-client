@@ -13,7 +13,7 @@ export const PAYMENT_TYPE_META: Record<
   },
   milestone: {
     label: "Milestone",
-    color: "#D9B876",
+    color: "var(--gold)",
     badgeClass:
       "border-[color:var(--gold)]/45 bg-[color:var(--gold)]/14 text-primary",
   },

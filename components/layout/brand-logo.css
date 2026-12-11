@@ -15,6 +15,17 @@
   transform-style: preserve-3d;
 }
 
+.brand-flap-static {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  line-height: 28px;
+  pointer-events: none;
+}
+
 .brand-flap-half,
 .brand-flap-leaf {
   position: absolute;
@@ -59,19 +70,19 @@
 }
 
 .brand-flap-tile.is-flipping .brand-flap-half--top {
-  animation: brand-flap-reveal var(--flap-dur, 0.68s) linear
+  animation: brand-flap-reveal var(--flap-dur, 0.56s) linear
     var(--flap-delay, 0s) both;
 }
 
 .brand-flap-tile.is-flipping .brand-flap-half--bottom {
-  animation: brand-flap-cover var(--flap-dur, 0.68s) linear
+  animation: brand-flap-cover var(--flap-dur, 0.56s) linear
     var(--flap-delay, 0s) both;
 }
 
 .brand-flap-leaf--front {
   z-index: 4;
   transform-origin: center bottom;
-  animation: brand-flap-front var(--flap-dur, 0.68s) linear
+  animation: brand-flap-front var(--flap-dur, 0.56s) linear
     var(--flap-delay, 0s) both;
 }
 
@@ -79,7 +90,7 @@
   z-index: 4;
   transform-origin: center top;
   transform: rotateX(90deg);
-  animation: brand-flap-back var(--flap-dur, 0.68s) linear
+  animation: brand-flap-back var(--flap-dur, 0.56s) linear
     var(--flap-delay, 0s) both;
 }
 
@@ -97,7 +108,7 @@
     rgba(217, 184, 118, 0.72),
     transparent
   );
-  animation: brand-flap-hinge-fade var(--flap-dur, 0.68s) ease-out
+  animation: brand-flap-hinge-fade var(--flap-dur, 0.56s) ease-out
     var(--flap-delay, 0s) both;
 }
 

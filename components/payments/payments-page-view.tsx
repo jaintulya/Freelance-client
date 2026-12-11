@@ -517,7 +517,7 @@ export function PaymentsPageView({
     <div className="relative space-y-7">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_820px_500px_at_85%_4%,rgba(184,142,61,0.09),transparent_70%)] dark:bg-[radial-gradient(ellipse_820px_500px_at_85%_4%,rgba(217,184,118,0.16),transparent_70%)]"
+        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_820px_500px_at_85%_4%,rgba(37,99,235,0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_820px_500px_at_85%_4%,rgba(217,184,118,0.16),transparent_70%)]"
       />
 
       {/* Editorial Header + Vault Coin Drop Stage matching 04_Payments.html */}
@@ -772,17 +772,17 @@ export function PaymentsPageView({
             </div>
           </Card>
 
-          {/* Compact Gold Card Matching Filter Card Height: Quick Record a payment */}
+          {/* Compact Accent Card Matching Filter Card Height: Quick Record a payment */}
           <Card
             variant="gold"
-            className="flex h-full flex-col justify-between p-4 text-[#17140D] sm:p-5 lg:col-span-5"
+            className="flex h-full flex-col justify-between p-4 text-primary-foreground sm:p-5 lg:col-span-5"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="font-display text-[22px] font-normal leading-tight tracking-[-0.015em] text-[#17140D]">
+                <h2 className="font-display text-[22px] font-normal leading-tight tracking-[-0.015em] text-primary-foreground">
                   Record a <em className="italic">payment</em>
                 </h2>
-                <p className="text-[11.5px] font-medium text-[#17140D]/75">
+                <p className="text-[11.5px] font-medium text-primary-foreground/80">
                   Quick entry directly into your Vault ledger.
                 </p>
               </div>
@@ -792,7 +792,7 @@ export function PaymentsPageView({
                   onClick={() =>
                     setQuickAmount(String(quickTargetOption.outstandingAmount))
                   }
-                  className="shrink-0 cursor-pointer rounded-full border border-[#17140D]/30 bg-[#FBF5E4]/85 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#17140D] transition-colors hover:bg-[#FBF5E4]"
+                  className="shrink-0 cursor-pointer rounded-full border border-white/40 bg-white/95 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#1E3A8A] transition-colors hover:bg-white dark:border-[#17140D]/30 dark:bg-[#FBF5E4]/85 dark:text-[#17140D] dark:hover:bg-[#FBF5E4]"
                 >
                   Fill due ({formatCurrency(quickTargetOption.outstandingAmount)})
                 </button>
@@ -800,7 +800,7 @@ export function PaymentsPageView({
             </div>
 
             {projects.length === 0 ? (
-              <p className="mt-4 text-sm text-[#17140D]/80">
+              <p className="mt-4 text-sm text-primary-foreground/85">
                 Create a project first before logging payments.
               </p>
             ) : (
@@ -813,7 +813,7 @@ export function PaymentsPageView({
                     <div className="col-span-8 space-y-1">
                       <label
                         htmlFor="quick-pay-project"
-                        className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#17140D]/80"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-primary-foreground/85"
                       >
                         Project
                       </label>
@@ -821,7 +821,7 @@ export function PaymentsPageView({
                         id="quick-pay-project"
                         value={quickProjectId}
                         onChange={(e) => setQuickProjectId(e.target.value)}
-                        className="h-9 w-full rounded-[10px] border border-[#17140D]/30 bg-[#FBF5E4] px-2.5 text-[12.5px] font-medium text-[#17140D] focus:border-[#17140D] focus:outline-none"
+                        className="h-9 w-full rounded-[10px] border border-white/35 bg-white/95 px-2.5 text-[12.5px] font-medium text-[#0F172A] focus:border-white focus:outline-none dark:border-[#17140D]/30 dark:bg-[#FBF5E4] dark:text-[#17140D] dark:focus:border-[#17140D]"
                       >
                         {projects.map((p) => (
                           <option key={p.id} value={p.id}>
@@ -837,7 +837,7 @@ export function PaymentsPageView({
                     <div className="col-span-4 space-y-1">
                       <label
                         htmlFor="quick-pay-type"
-                        className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#17140D]/80"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-primary-foreground/85"
                       >
                         Type
                       </label>
@@ -847,7 +847,7 @@ export function PaymentsPageView({
                         onChange={(e) =>
                           setQuickType(e.target.value as PaymentType)
                         }
-                        className="h-9 w-full rounded-[10px] border border-[#17140D]/30 bg-[#FBF5E4] px-2 text-[12.5px] font-medium capitalize text-[#17140D] focus:border-[#17140D] focus:outline-none"
+                        className="h-9 w-full rounded-[10px] border border-white/35 bg-white/95 px-2 text-[12.5px] font-medium capitalize text-[#0F172A] focus:border-white focus:outline-none dark:border-[#17140D]/30 dark:bg-[#FBF5E4] dark:text-[#17140D] dark:focus:border-[#17140D]"
                       >
                         {PAYMENT_TYPES.map((t) => (
                           <option key={t} value={t} className="capitalize">
@@ -862,7 +862,7 @@ export function PaymentsPageView({
                     <div className="col-span-4 space-y-1">
                       <label
                         htmlFor="quick-pay-amount"
-                        className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#17140D]/80"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-primary-foreground/85"
                       >
                         Amount (₹)
                       </label>
@@ -874,14 +874,14 @@ export function PaymentsPageView({
                         placeholder="0"
                         value={quickAmount}
                         onChange={(e) => setQuickAmount(e.target.value)}
-                        className="h-9 w-full rounded-[10px] border border-[#17140D]/30 bg-[#FBF5E4] px-2.5 font-mono text-[12.5px] font-medium tabular-nums text-[#17140D] placeholder:text-[#17140D]/45 focus:border-[#17140D] focus:outline-none"
+                        className="h-9 w-full rounded-[10px] border border-white/35 bg-white/95 px-2.5 font-mono text-[12.5px] font-medium tabular-nums text-[#0F172A] placeholder:text-[#475569] focus:border-white focus:outline-none dark:border-[#17140D]/30 dark:bg-[#FBF5E4] dark:text-[#17140D] dark:placeholder:text-[#17140D]/45 dark:focus:border-[#17140D]"
                       />
                     </div>
 
                     <div className="col-span-4 space-y-1">
                       <label
                         htmlFor="quick-pay-discount"
-                        className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#17140D]/80"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-primary-foreground/85"
                       >
                         Discount (₹)
                       </label>
@@ -893,14 +893,14 @@ export function PaymentsPageView({
                         placeholder="0"
                         value={quickDiscount}
                         onChange={(e) => setQuickDiscount(e.target.value)}
-                        className="h-9 w-full rounded-[10px] border border-[#17140D]/30 bg-[#FBF5E4] px-2.5 font-mono text-[12.5px] font-medium tabular-nums text-[#17140D] placeholder:text-[#17140D]/45 focus:border-[#17140D] focus:outline-none"
+                        className="h-9 w-full rounded-[10px] border border-white/35 bg-white/95 px-2.5 font-mono text-[12.5px] font-medium tabular-nums text-[#0F172A] placeholder:text-[#475569] focus:border-white focus:outline-none dark:border-[#17140D]/30 dark:bg-[#FBF5E4] dark:text-[#17140D] dark:placeholder:text-[#17140D]/45 dark:focus:border-[#17140D]"
                       />
                     </div>
 
                     <div className="col-span-4 space-y-1">
                       <label
                         htmlFor="quick-pay-method"
-                        className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#17140D]/80"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-primary-foreground/85"
                       >
                         Method
                       </label>
@@ -910,24 +910,24 @@ export function PaymentsPageView({
                         value={quickMethod}
                         onChange={(e) => setQuickMethod(e.target.value)}
                         placeholder="UPI, Bank..."
-                        className="h-9 w-full rounded-[10px] border border-[#17140D]/30 bg-[#FBF5E4] px-2.5 text-[12.5px] font-medium text-[#17140D] placeholder:text-[#17140D]/45 focus:border-[#17140D] focus:outline-none"
+                        className="h-9 w-full rounded-[10px] border border-white/35 bg-white/95 px-2.5 text-[12.5px] font-medium text-[#0F172A] placeholder:text-[#475569] focus:border-white focus:outline-none dark:border-[#17140D]/30 dark:bg-[#FBF5E4] dark:text-[#17140D] dark:placeholder:text-[#17140D]/45 dark:focus:border-[#17140D]"
                       />
                     </div>
                   </div>
                 </div>
 
                 {quickProjectedOver > 0 ? (
-                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-[#17140D]">
+                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-primary-foreground">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                     Exceeds agreed fee by {formatCurrency(quickProjectedOver)}.
                   </p>
                 ) : quickProjectedDone ? (
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#2D6A4F]">
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#D1FAE5] dark:text-[#2D6A4F]">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     Total matches agreed fee — Payment Done!
                   </p>
                 ) : quickStatusMsg ? (
-                  <p role="status" className="text-[11px] font-semibold text-[#17140D]">
+                  <p role="status" className="text-[11px] font-semibold text-primary-foreground">
                     {quickStatusMsg}
                   </p>
                 ) : null}
@@ -1013,7 +1013,7 @@ export function PaymentsPageView({
                       className={cn(
                         "flex min-h-[192px] cursor-pointer flex-col justify-between rounded-[20px] border p-6 text-left transition-all duration-200 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         selected
-                          ? "vault-hero-surface border-primary shadow-[0_22px_32px_-22px_rgba(217,184,118,0.5)]"
+                          ? "vault-hero-surface border-primary shadow-[0_22px_32px_-22px_var(--accent-shadow)]"
                           : "vault-surface border-border hover:border-[color:var(--border-gold)]"
                       )}
                     >

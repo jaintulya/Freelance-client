@@ -40,7 +40,7 @@ const COLUMN_META: Record<
     emptyLabel: "Drag active work here",
   },
   Completed: {
-    accentColor: "#D9B876",
+    accentColor: "var(--primary)",
     emptyLabel: "Completed items appear here",
   },
 };

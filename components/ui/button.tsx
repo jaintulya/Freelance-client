@@ -9,13 +9,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] text-[#17140D] border border-transparent font-bold hover:-translate-y-0.5 hover:shadow-[0_16px_28px_-14px_rgba(217,184,118,0.55)]",
+          "bg-[image:var(--surface-gold)] text-primary-foreground border border-transparent font-bold hover:-translate-y-0.5 hover:shadow-[0_16px_28px_-14px_var(--accent-shadow)]",
         accent:
-          "bg-[#D9B876] text-[#17140D] border border-transparent font-bold hover:-translate-y-0.5 hover:bg-[#E7CF98]",
+          "bg-primary text-primary-foreground border border-transparent font-bold hover:-translate-y-0.5 hover:bg-gold-bright",
         ink:
-          "bg-[#17140D] text-[#E7CF98] border border-transparent font-bold hover:-translate-y-0.5 hover:opacity-95",
+          "bg-white text-primary border border-transparent font-bold shadow-sm hover:-translate-y-0.5 hover:bg-white/90 dark:bg-[#17140D] dark:text-[#E7CF98] dark:shadow-none dark:hover:bg-[#17140D]/95",
         destructive:
-          "bg-[#D98A73]/15 text-[#D98A73] border border-[#D98A73]/40 hover:bg-[#D98A73] hover:text-[#17140D]",
+          "bg-destructive/15 text-destructive border border-destructive/40 hover:bg-destructive hover:text-destructive-foreground",
         outline:
           "border border-[color:var(--border-gold)] bg-transparent text-foreground hover:-translate-y-0.5 hover:border-primary hover:bg-primary/10",
         secondary:

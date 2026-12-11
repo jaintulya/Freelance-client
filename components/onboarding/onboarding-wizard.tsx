@@ -21,7 +21,6 @@ import {
 import { logoutSessionAction } from "@/actions/auth";
 import { onboardingSchema, type OnboardingInput } from "@/schemas/auth";
 import { BrandLogo } from "@/components/layout/brand-logo";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -198,7 +197,7 @@ export function OnboardingWizard({
       {/* Ambient radial gold halo */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_820px_540px_at_50%_0%,rgba(184,142,61,0.12),transparent_70%)] dark:bg-[radial-gradient(ellipse_860px_560px_at_50%_0%,rgba(217,184,118,0.15),transparent_72%)]"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_820px_540px_at_50%_0%,rgba(37,99,235,0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_860px_560px_at_50%_0%,rgba(217,184,118,0.15),transparent_72%)]"
       />
 
       <div className="relative mx-auto max-w-[920px] px-5 pt-7 pb-16 sm:px-8 sm:pt-10">
@@ -223,7 +222,6 @@ export function OnboardingWizard({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <ThemeToggle />
             <button
               type="button"
               disabled={signingOut}
@@ -437,7 +435,7 @@ export function OnboardingWizard({
                               aria-pressed={active}
                               className={`cursor-pointer rounded-[14px] border px-3.5 py-3 text-left text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                                 active
-                                  ? "border-primary bg-primary/12 text-foreground shadow-[inset_0_0_0_1px_rgba(217,184,118,0.28)]"
+                                  ? "border-primary bg-primary/12 text-foreground shadow-[inset_0_0_0_1px_var(--ring)]"
                                   : "border-border bg-background/40 text-muted-foreground hover:border-[var(--border-gold-soft)] hover:text-foreground"
                               }`}
                             >
@@ -557,13 +555,13 @@ export function OnboardingWizard({
                       </Button>
                     )}
                     <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                      Update anytime in Settings
+                      Update anytime in Profile
                     </p>
                   </div>
                   <button
                     type="submit"
                     disabled={form.formState.isSubmitting || skipping}
-                    className="vault-gold-sheen flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] px-8 font-sans text-[16px] font-bold text-[#17140D] shadow-[0_14px_28px_-14px_rgba(217,184,118,0.65)] transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_32px_-12px_rgba(217,184,118,0.7)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60 sm:w-auto"
+                    className="vault-gold-sheen flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-[image:var(--surface-gold)] px-8 font-sans text-[16px] font-bold text-primary-foreground shadow-[0_14px_28px_-14px_var(--accent-shadow)] transition-all hover:-translate-y-0.5 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60 sm:w-auto"
                   >
                     {form.formState.isSubmitting ? (
                       <>

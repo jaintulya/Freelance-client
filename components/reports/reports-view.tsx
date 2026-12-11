@@ -172,7 +172,7 @@ export function ReportsView({
     <div ref={reportScopeRef} className="relative space-y-7">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_800px_500px_at_80%_6%,rgba(184,142,61,0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_800px_500px_at_80%_6%,rgba(217,184,118,0.13),transparent_70%)]"
+        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_800px_500px_at_80%_6%,rgba(37,99,235,0.07),transparent_70%)] dark:bg-[radial-gradient(ellipse_800px_500px_at_80%_6%,rgba(217,184,118,0.13),transparent_70%)]"
       />
 
       {/* Editorial Header */}
@@ -387,7 +387,7 @@ export function ReportsView({
                         width: `${collectedPct}%`,
                         transformOrigin: "left",
                       }}
-                      className="h-full rounded-full bg-[linear-gradient(90deg,#B8964F,#E7CF98)]"
+                      className="h-full rounded-full bg-[image:var(--surface-progress)]"
                     />
                   </div>
                 </div>

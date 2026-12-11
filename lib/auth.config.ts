@@ -7,6 +7,7 @@ const PROTECTED_PREFIXES = [
   "/payments",
   "/reports",
   "/onboarding",
+  "/profile",
   "/settings",
 ];
 

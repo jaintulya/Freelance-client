@@ -10,6 +10,7 @@ import {
   Folder,
   LayoutGrid,
   LogOut,
+  Settings,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -185,12 +186,23 @@ export function SidebarUserFooter({
           </div>
         ) : (
           <Link
-            href="/settings"
+            href="/profile"
             onClick={onNavigate}
-            title={`${user.name || "Freelancer"} · Profile & Settings`}
+            title={`${user.name || "Freelancer"} · My Profile`}
             className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-primary/50 bg-primary/10 font-display text-[15px] text-primary transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {initials}
+          </Link>
+        )}
+        {!previewOnly && (
+          <Link
+            href="/settings"
+            onClick={onNavigate}
+            aria-label="Settings & Theme"
+            title="Settings & Theme"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Settings className="h-3.5 w-3.5" />
           </Link>
         )}
         <button
@@ -229,9 +241,9 @@ export function SidebarUserFooter({
           </div>
         ) : (
           <Link
-            href="/settings"
+            href="/profile"
             onClick={onNavigate}
-            title="Profile & Settings"
+            title="My Profile"
             className="flex min-w-0 flex-1 items-center gap-3 rounded-[10px] transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <div
@@ -250,16 +262,29 @@ export function SidebarUserFooter({
             </div>
           </Link>
         )}
-        <button
-          type="button"
-          disabled={signingOut}
-          onClick={() => void handleSignOut()}
-          aria-label="Sign out"
-          title="Sign out"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          {!previewOnly && (
+            <Link
+              href="/settings"
+              onClick={onNavigate}
+              aria-label="Settings & Theme"
+              title="Settings & Theme"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Settings className="h-3.5 w-3.5" />
+            </Link>
+          )}
+          <button
+            type="button"
+            disabled={signingOut}
+            onClick={() => void handleSignOut()}
+            aria-label="Sign out"
+            title="Sign out"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
     </div>
   );

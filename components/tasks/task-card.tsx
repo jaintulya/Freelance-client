@@ -70,7 +70,7 @@ export function TaskCard({
       className={cn(
         "group rounded-[16px] border p-4 text-card-foreground transition-all duration-200 hover:-translate-y-0.5",
         isMilestone
-          ? "border-[color:var(--border-gold)] bg-[linear-gradient(160deg,rgba(217,184,118,0.12),transparent)] dark:bg-[linear-gradient(160deg,#241F14,#18181B)]"
+          ? "border-[color:var(--border-gold)] bg-[linear-gradient(160deg,rgba(37,99,235,0.08),transparent)] dark:bg-[linear-gradient(160deg,#241F14,#18181B)]"
           : "border-border bg-card hover:border-[color:var(--border-gold)]",
         isOverdue && "border-destructive/55",
         isDragging && "opacity-40",

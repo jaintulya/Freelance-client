@@ -25,7 +25,7 @@ export default async function OnboardingPage({
   }
 
   if (profileResult.data.onboardingCompleted && isEditMode) {
-    redirect("/settings");
+    redirect("/profile");
   }
 
   if (profileResult.data.onboardingCompleted && !isEditMode) {

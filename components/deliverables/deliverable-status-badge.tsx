@@ -7,25 +7,25 @@ export const DELIVERABLE_STATUS_META: Record<
   { color: string; dotClass: string; badgeClass: string }
 > = {
   Pending: {
-    color: "#8E8A83",
-    dotClass: "bg-[#8E8A83]",
+    color: "var(--muted-foreground)",
+    dotClass: "bg-muted-foreground",
     badgeClass: "border-border bg-secondary text-secondary-foreground",
   },
   Submitted: {
-    color: "#D9B876",
-    dotClass: "bg-[#D9B876]",
+    color: "var(--gold)",
+    dotClass: "bg-primary",
     badgeClass:
       "border-[color:var(--gold)]/45 bg-[color:var(--gold)]/14 text-primary",
   },
   Approved: {
-    color: "#86B79A",
-    dotClass: "bg-[#86B79A]",
+    color: "var(--positive)",
+    dotClass: "bg-[color:var(--positive)]",
     badgeClass:
       "border-[color:var(--positive)]/40 bg-[color:var(--positive)]/14 text-[color:var(--positive)]",
   },
   "Revision Required": {
-    color: "#D98A73",
-    dotClass: "bg-[#D98A73]",
+    color: "var(--negative)",
+    dotClass: "bg-destructive",
     badgeClass: "border-destructive/45 bg-destructive/14 text-destructive",
   },
 };

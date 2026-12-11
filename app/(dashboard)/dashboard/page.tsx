@@ -53,7 +53,7 @@ export default async function DashboardPage() {
       {/* Subtle Vault gold atmospheric glows from 01_Dashboard.html */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_900px_520px_at_78%_12%,rgba(184,142,61,0.09),transparent_70%),radial-gradient(ellipse_700px_500px_at_5%_95%,rgba(184,142,61,0.05),transparent_70%)] dark:bg-[radial-gradient(ellipse_900px_520px_at_78%_12%,rgba(217,184,118,0.14),transparent_70%),radial-gradient(ellipse_700px_500px_at_5%_95%,rgba(217,184,118,0.07),transparent_70%)]"
+        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_900px_520px_at_78%_12%,rgba(37,99,235,0.08),transparent_70%),radial-gradient(ellipse_700px_500px_at_5%_95%,rgba(30,64,175,0.05),transparent_70%)] dark:bg-[radial-gradient(ellipse_900px_520px_at_78%_12%,rgba(217,184,118,0.14),transparent_70%),radial-gradient(ellipse_700px_500px_at_5%_95%,rgba(217,184,118,0.07),transparent_70%)]"
       />
 
       {/* Editorial Header */}
@@ -244,44 +244,44 @@ export default async function DashboardPage() {
         <Card
           variant="gold"
           aria-label="Needs a nudge"
-          className="relative p-7 text-[#17140D] lg:col-span-5 xl:col-span-4"
+          className="relative p-7 text-primary-foreground lg:col-span-5 xl:col-span-4"
         >
           {nudges.length > 0 && (
             <span
               aria-hidden="true"
               className="absolute right-7 top-7 flex h-3 w-3 items-center justify-center"
             >
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#17140D]/45 motion-reduce:animate-none" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#17140D]" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-foreground/45 motion-reduce:animate-none" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary-foreground" />
             </span>
           )}
 
-          <h2 className="font-display text-[28px] font-normal leading-tight tracking-[-0.015em] text-[#17140D]">
+          <h2 className="font-display text-[28px] font-normal leading-tight tracking-[-0.015em] text-primary-foreground">
             Needs a <em className="italic">nudge</em>
           </h2>
 
           {nudges.length === 0 ? (
-            <div className="mt-5 border-t border-[#17140D]/20 pt-4 text-sm text-[#17140D]/85">
-              <p className="flex items-center gap-2 font-semibold text-[#17140D]">
+            <div className="mt-5 border-t border-primary-foreground/20 pt-4 text-sm text-primary-foreground/85">
+              <p className="flex items-center gap-2 font-semibold text-primary-foreground">
                 <CheckCircle2 className="h-4 w-4" />
                 Everything looks healthy
               </p>
-              <p className="mt-2 text-[14px] leading-relaxed text-[#17140D]/80">
+              <p className="mt-2 text-[14px] leading-relaxed text-primary-foreground/80">
                 No overdue balances, revision requests, or stalled projects need
                 attention right now.
               </p>
             </div>
           ) : (
-            <div className="mt-5 divide-y divide-[#17140D]/20">
+            <div className="mt-5 divide-y divide-primary-foreground/20">
               {nudges.map((nudge) => (
                 <div
                   key={nudge.id}
                   className="space-y-2.5 py-4 first:pt-3 last:pb-0"
                 >
-                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#17140D]/75">
+                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-primary-foreground/75">
                     {nudge.eyebrow}
                   </p>
-                  <p className="text-[15px] font-medium leading-snug text-[#17140D]">
+                  <p className="text-[15px] font-medium leading-snug text-primary-foreground">
                     {nudge.message}
                   </p>
                   {nudge.actionLabel ? (
@@ -294,7 +294,7 @@ export default async function DashboardPage() {
                   ) : (
                     <Link
                       href={nudge.href}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#17140D] underline underline-offset-4 hover:opacity-80"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-primary-foreground underline underline-offset-4 hover:opacity-80"
                     >
                       Open project
                       <ArrowRight className="h-3.5 w-3.5" />

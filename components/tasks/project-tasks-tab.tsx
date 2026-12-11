@@ -230,7 +230,7 @@ export function ProjectTasksTab({
 
             <div className="h-2 w-full max-w-xl overflow-hidden rounded-full bg-border">
               <div
-                className="h-full rounded-full bg-[linear-gradient(90deg,#B8964F,#E7CF98)] transition-all duration-300"
+                className="h-full rounded-full bg-[image:var(--surface-progress)] transition-all duration-300"
                 style={{ width: `${computedProgress}%` }}
               />
             </div>
@@ -272,7 +272,7 @@ export function ProjectTasksTab({
                     className={cn(
                       "ml-1 rounded-full px-1.5 py-0.5 font-mono text-[10px]",
                       view === "schedule"
-                        ? "bg-[#17140D] text-primary"
+                        ? "bg-primary-foreground text-primary"
                         : "bg-destructive text-destructive-foreground"
                     )}
                   >

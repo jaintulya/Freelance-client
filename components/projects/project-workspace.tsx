@@ -178,7 +178,7 @@ export function ProjectWorkspace({
     <div className="relative space-y-7">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_800px_500px_at_60%_0%,rgba(184,142,61,0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_800px_500px_at_60%_0%,rgba(217,184,118,0.14),transparent_70%)]"
+        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_800px_500px_at_60%_0%,rgba(37,99,235,0.07),transparent_70%)] dark:bg-[radial-gradient(ellipse_800px_500px_at_60%_0%,rgba(217,184,118,0.14),transparent_70%)]"
       />
 
       {/* Pill Back & Workspace Action Toolbar matching 03_Project_workspace.html */}
@@ -337,7 +337,7 @@ export function ProjectWorkspace({
             </div>
             <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-border">
               <div
-                className="h-full rounded-full bg-[linear-gradient(90deg,#B8964F,#E7CF98)] transition-[width] duration-700"
+                className="h-full rounded-full bg-[image:var(--surface-progress)] transition-[width] duration-700"
                 style={{ width: `${paidWidthPct}%` }}
               />
             </div>
@@ -467,7 +467,7 @@ export function ProjectWorkspace({
                 className={cn(
                   "p-6",
                   isOverdue || liveFinancials.outstandingAmount > 0
-                    ? "text-[#17140D]"
+                    ? "text-primary-foreground"
                     : "text-foreground"
                 )}
               >
@@ -475,7 +475,7 @@ export function ProjectWorkspace({
                   className={cn(
                     "font-mono text-[11px] font-medium uppercase tracking-[0.14em]",
                     isOverdue || liveFinancials.outstandingAmount > 0
-                      ? "text-[#17140D]/75"
+                      ? "text-primary-foreground/75"
                       : "text-primary"
                   )}
                 >
@@ -492,7 +492,7 @@ export function ProjectWorkspace({
                   className={cn(
                     "mt-2.5 text-sm leading-relaxed",
                     isOverdue || liveFinancials.outstandingAmount > 0
-                      ? "text-[#17140D]/85"
+                      ? "text-primary-foreground/85"
                       : "text-muted-foreground"
                   )}
                 >

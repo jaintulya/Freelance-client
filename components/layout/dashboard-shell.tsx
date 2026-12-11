@@ -12,7 +12,6 @@ import {
   SidebarNav,
   SidebarUserFooter,
 } from "@/components/layout/sidebar-nav";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import {
   Sheet,
@@ -145,7 +144,6 @@ export function DashboardShell({
 
           <div className="flex items-center gap-2.5">
             <CommandPalette />
-            <ThemeToggle />
             <UserMenu
               user={{
                 id: user.id,

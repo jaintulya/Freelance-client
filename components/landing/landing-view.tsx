@@ -6,20 +6,10 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowRight,
-  Bot,
-  Check,
-  ChevronDown,
-  FileText,
-  FolderKanban,
-  ShieldCheck,
-  Sparkles,
-  Wallet,
-} from "lucide-react";
+import { ArrowRight, Bot, Check, ChevronDown, FileText, FolderKanban, ShieldCheck, Sparkles, Wallet } from "lucide-react";
+import { useTheme } from "next-themes";
 import { OdometerNumber } from "@/components/dashboard/odometer-number";
 import { BrandLogo } from "@/components/layout/brand-logo";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { GoldSealStamp } from "@/components/projects/gold-seal-stamp";
 import { Shuffle } from "@/components/react-bits/shuffle";
 import { TextLoop } from "@/components/react-bits/text-loop";
@@ -127,9 +117,9 @@ const CAPABILITY_PILLARS = [
   },
   {
     index: "06",
-    title: "Vault Dark & Ivory Light",
+    title: "Vault Dark & Daylight Light",
     detail:
-      "Switch smoothly between deep charcoal-and-gold and warm editorial ivory, backed by Cmd+K keyboard navigation.",
+      "Switch smoothly in Settings between deep charcoal-and-gold and crisp Daylight Sapphire, backed by Cmd+K keyboard navigation.",
   },
 ];
 
@@ -148,11 +138,62 @@ const FAQ_ITEMS = [
   },
 ];
 
+const VAULT_SPECIMEN_FRAMES = [
+  {
+    period: "Q2 Ledger",
+    earned: "₹4,85,000",
+    collectedPct: 84,
+    pending: "₹92,000",
+    status: "Settled",
+  },
+  {
+    period: "Q3 Ledger",
+    earned: "₹6,18,500",
+    collectedPct: 91,
+    pending: "₹61,500",
+    status: "Active",
+  },
+  {
+    period: "Q4 Ledger",
+    earned: "₹8,94,000",
+    collectedPct: 100,
+    pending: "₹0",
+    status: "Cleared",
+  },
+  {
+    period: "Q1 Ledger",
+    earned: "₹3,42,000",
+    collectedPct: 76,
+    pending: "₹1,08,000",
+    status: "In Flow",
+  },
+] as const;
+
 export function LandingView() {
   const rootRef = React.useRef<HTMLDivElement>(null);
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = React.useState(false);
   const prefersReducedMotion = useReducedMotion();
   const [activeTab, setActiveTab] = React.useState<ShowcaseTabKey>("ledger");
   const [openFaqIdx, setOpenFaqIdx] = React.useState<number>(0);
+  const [specimenIdx, setSpecimenIdx] = React.useState<number>(0);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isLightTheme = mounted && resolvedTheme === "light";
+
+  React.useEffect(() => {
+    if (prefersReducedMotion) return;
+    const interval = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      setSpecimenIdx((prev) => (prev + 1) % VAULT_SPECIMEN_FRAMES.length);
+    }, 3200);
+    return () => window.clearInterval(interval);
+  }, [prefersReducedMotion]);
+
+  const specimen = VAULT_SPECIMEN_FRAMES[specimenIdx];
 
   useGSAP(
     () => {
@@ -229,7 +270,7 @@ export function LandingView() {
       {/* Ambient radial gold backdrop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_920px_560px_at_72%_6%,rgba(184,142,61,0.12),transparent_70%)] dark:bg-[radial-gradient(ellipse_920px_580px_at_72%_6%,rgba(217,184,118,0.16),transparent_70%)]"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_920px_560px_at_72%_6%,rgba(37,99,235,0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_920px_580px_at_72%_6%,rgba(217,184,118,0.16),transparent_70%)]"
       />
 
       {/* Sticky Editorial Header */}
@@ -273,7 +314,6 @@ export function LandingView() {
           </nav>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <ThemeToggle />
             <Link
               href="/login"
               className="inline-flex h-10 items-center rounded-full px-3.5 font-sans text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -354,7 +394,7 @@ export function LandingView() {
                 <Link
                   href="/register"
                   data-cursor-label="Open"
-                  className="vault-gold-sheen inline-flex min-h-[54px] items-center justify-center gap-2.5 rounded-full bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] px-8 font-sans text-[15px] font-bold text-[#17140D] shadow-[0_18px_36px_-14px_rgba(217,184,118,0.65)] transition-all hover:-translate-y-0.5 hover:shadow-[0_22px_40px_-12px_rgba(217,184,118,0.72)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="vault-gold-sheen inline-flex min-h-[54px] items-center justify-center gap-2.5 rounded-full bg-[image:var(--surface-gold)] px-8 font-sans text-[15px] font-bold text-primary-foreground shadow-[0_18px_36px_-14px_var(--accent-shadow)] transition-all hover:-translate-y-0.5 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span>Create your Vault</span>
                   <ArrowRight className="h-4 w-4" />
@@ -398,8 +438,8 @@ export function LandingView() {
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
                     Vault Door · Live Specimen
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--positive)]/35 bg-[color:var(--positive)]/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[color:var(--positive)]">
-                    Settled
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--positive)]/35 bg-[color:var(--positive)]/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[color:var(--positive)] transition-colors duration-300">
+                    {specimen.status}
                   </span>
                 </div>
 
@@ -414,25 +454,26 @@ export function LandingView() {
                     <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                       Total Earned In Vault
                     </span>
-                    <span className="font-mono text-[10px] text-primary">
-                      Q4 Ledger
+                    <span className="font-mono text-[10px] text-primary transition-opacity duration-300">
+                      {specimen.period}
                     </span>
                   </div>
                   <div className="mt-1.5 font-display text-[34px] font-light leading-none tracking-[-0.025em] text-foreground sm:text-[38px]">
-                    <OdometerNumber formatted="₹4,85,000" />
+                    <OdometerNumber formatted={specimen.earned} />
                   </div>
                   <div className="mt-3.5 space-y-1.5">
                     <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em]">
-                      <span className="text-[color:var(--positive)]">
-                        Collected · 84%
+                      <span className="text-[color:var(--positive)] tabular-nums">
+                        Collected · {specimen.collectedPct}%
                       </span>
-                      <span className="text-[color:var(--negative)]">
-                        Pending · ₹92,000
+                      <span className="text-[color:var(--negative)] tabular-nums">
+                        Pending · {specimen.pending}
                       </span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                       <div
-                        className="h-full w-[84%] rounded-full bg-[linear-gradient(90deg,#E7CF98,#C9A45C)]"
+                        className="h-full rounded-full bg-[image:var(--surface-progress)] transition-[width] duration-700 ease-out"
+                        style={{ width: `${specimen.collectedPct}%` }}
                         aria-hidden="true"
                       />
                     </div>
@@ -457,16 +498,16 @@ export function LandingView() {
             curviness={26}
             tilt={-1.5}
             cross
-            crossColor="#18181B"
+            crossColor={isLightTheme ? "#DBEAFE" : "#18181B"}
             crossAngle={9}
             fontSize={28}
             fontWeight={700}
             letterSpacing={2.2}
             uppercase
             ribbon
-            ribbonColor="#D9B876"
+            ribbonColor={isLightTheme ? "#1E40AF" : "#D9B876"}
             ribbonWidth={58}
-            color="#17140D"
+            color={isLightTheme ? "#FFFFFF" : "#17140D"}
             edgeFade={0.42}
             scrollBoost={0.9}
             draggable
@@ -512,7 +553,7 @@ export function LandingView() {
                       className={cn(
                         "group relative w-full cursor-pointer rounded-[18px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5",
                         active
-                          ? "border-[var(--border-gold)] bg-card shadow-[0_14px_34px_-18px_rgba(217,184,118,0.35)]"
+                          ? "border-[var(--border-gold)] bg-card shadow-[0_14px_34px_-18px_var(--accent-shadow)]"
                           : "border-border/80 bg-background/45 hover:border-[var(--border-gold-soft)] hover:bg-card/60"
                       )}
                     >
@@ -748,7 +789,7 @@ export function LandingView() {
 
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                     <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                      Cmd+K quick actions · Light Ivory &amp; Dark Vault themes
+                      Cmd+K quick actions · Daylight &amp; Dark Vault themes
                     </span>
                     <Link
                       href="/register"
@@ -783,7 +824,7 @@ export function LandingView() {
             <div className="hidden h-px w-full overflow-hidden bg-border md:block">
               <div
                 data-craft-rule
-                className="h-full w-full origin-left bg-[linear-gradient(90deg,#E7CF98,#C9A45C)]"
+                className="h-full w-full origin-left bg-[image:var(--surface-progress)]"
               />
             </div>
 
@@ -938,7 +979,7 @@ export function LandingView() {
               </Link>
               <Link
                 href="/register"
-                className="vault-gold-sheen inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] px-7 font-sans text-[15px] font-bold text-[#17140D] shadow-[0_14px_30px_-14px_rgba(217,184,118,0.65)] transition-all hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="vault-gold-sheen inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-[image:var(--surface-gold)] px-7 font-sans text-[15px] font-bold text-primary-foreground shadow-[0_14px_30px_-14px_var(--accent-shadow)] transition-all hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Create free account
                 <ArrowRight className="h-4 w-4" />

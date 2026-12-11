@@ -271,7 +271,7 @@ export function ProjectPaymentsTab({
                   "h-full rounded-full transition-all duration-500",
                   metrics.isOverpaid
                     ? "bg-destructive"
-                    : "bg-[linear-gradient(90deg,#B8964F,#E7CF98)]"
+                    : "bg-[image:var(--surface-progress)]"
                 )}
                 style={{ width: `${metrics.progressPercent}%` }}
               />

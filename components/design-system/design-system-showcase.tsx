@@ -19,7 +19,6 @@ import {
   SidebarNav,
   SidebarUserFooter,
 } from "@/components/layout/sidebar-nav";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -164,7 +163,7 @@ export function DesignSystemShowcase() {
     <div className="min-h-screen bg-background text-foreground">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-[460px] bg-[radial-gradient(ellipse_65%_50%_at_50%_-10%,rgba(217,184,118,0.12),transparent_70%)]"
+        className="pointer-events-none fixed inset-x-0 top-0 h-[460px] bg-[radial-gradient(ellipse_65%_50%_at_50%_-10%,rgba(37,99,235,0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_65%_50%_at_50%_-10%,rgba(217,184,118,0.12),transparent_70%)]"
       />
 
       <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
@@ -183,7 +182,9 @@ export function DesignSystemShowcase() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <ThemeToggle showLabel />
+            <Button asChild variant="outline" size="sm">
+              <Link href="/settings">Theme Settings</Link>
+            </Button>
             <Button asChild variant="outline" size="sm">
               <Link href="/login">
                 Open Sign In
@@ -426,12 +427,12 @@ export function DesignSystemShowcase() {
 
             <Card variant="gold">
               <CardHeader>
-                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#17140D]/75">
-                  Single Signature Gold Block
+                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary-foreground/75">
+                  Single Signature Accent Block
                 </span>
-                <CardTitle className="text-[#17140D]">Needs a nudge</CardTitle>
-                <CardDescription className="text-[#17140D]/80">
-                  Solid #D9B876 fill reserved for one decisive action block
+                <CardTitle className="text-primary-foreground">Needs a nudge</CardTitle>
+                <CardDescription className="text-primary-foreground/80">
+                  Solid theme accent fill reserved for one decisive action block
                   per screen.
                 </CardDescription>
               </CardHeader>

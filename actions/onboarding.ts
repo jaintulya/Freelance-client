@@ -214,6 +214,7 @@ export async function saveOnboardingProfileAction(
 
     revalidatePath("/dashboard");
     revalidatePath("/onboarding");
+    revalidatePath("/profile");
     revalidatePath("/settings");
     revalidatePath("/clients");
     revalidatePath("/projects");
@@ -272,6 +273,7 @@ export async function skipOnboardingAction(): Promise<
 
     revalidatePath("/dashboard");
     revalidatePath("/onboarding");
+    revalidatePath("/profile");
     revalidatePath("/settings");
 
     return { success: true, data: { redirectTo: "/dashboard" } };

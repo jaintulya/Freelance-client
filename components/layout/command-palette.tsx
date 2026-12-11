@@ -3,7 +3,6 @@
 import * as React from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
 import {
   BarChart3,
   Coins,
@@ -12,11 +11,10 @@ import {
   FolderPlus,
   LayoutGrid,
   Loader2,
-  Moon,
   Search,
   SlidersHorizontal,
   Sparkles,
-  Sun,
+  User as UserIcon,
   UserPlus,
   Users,
   Volume2,
@@ -70,7 +68,6 @@ interface PaletteItem {
 
 export function CommandPalette() {
   const router = useRouter();
-  const { resolvedTheme, setTheme } = useTheme();
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [loading, setLoading] = React.useState(false);
@@ -129,8 +126,6 @@ export function CommandPalette() {
   }
 
   const allItems: PaletteItem[] = React.useMemo(() => {
-    const isDark = resolvedTheme !== "light";
-
     const actions: PaletteItem[] = [
       {
         id: "act-new-project",
@@ -169,15 +164,15 @@ export function CommandPalette() {
         },
       },
       {
-        id: "act-theme",
+        id: "act-theme-settings",
         group: "Actions",
-        label: isDark ? "Switch to Ivory Light theme" : "Switch to Vault Dark theme",
-        subtitle: "Toggle global Vault / Ivory color mode",
-        keywords: "theme dark light ivory mode appearance",
-        icon: isDark ? Sun : Moon,
+        label: "Appearance & Theme Settings",
+        subtitle: "Switch between Vault Dark and Daylight Studio themes in Settings",
+        keywords: "theme dark light daylight mode appearance color settings",
+        icon: SlidersHorizontal,
         onSelect: () => {
-          setTheme(isDark ? "light" : "dark");
           setOpen(false);
+          router.push("/settings");
         },
       },
       {
@@ -271,11 +266,23 @@ export function CommandPalette() {
         },
       },
       {
+        id: "nav-profile",
+        group: "Navigate",
+        label: "My Profile",
+        subtitle: "Studio identity, services, billing currency & bio",
+        keywords: "profile studio bio rate currency identity",
+        icon: UserIcon,
+        onSelect: () => {
+          setOpen(false);
+          router.push("/profile");
+        },
+      },
+      {
         id: "nav-settings",
         group: "Navigate",
-        label: "Profile & Settings",
-        subtitle: "Studio bio, currency & password security",
-        keywords: "settings profile password security bio",
+        label: "Settings & Theme",
+        subtitle: "Appearance theme, password security & account controls",
+        keywords: "settings theme appearance dark light password security",
         icon: SlidersHorizontal,
         onSelect: () => {
           setOpen(false);
@@ -325,7 +332,7 @@ export function CommandPalette() {
     );
 
     return [...actions, ...nav, ...clientItems, ...projectItems];
-  }, [indexData, muted, resolvedTheme, router, setTheme]);
+  }, [indexData, muted, router]);
 
   const filteredItems = React.useMemo(() => {
     const q = query.trim().toLowerCase();

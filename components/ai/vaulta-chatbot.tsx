@@ -347,7 +347,7 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
               <div className="flex items-center gap-2.5">
                 <span
                   aria-hidden="true"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/50 bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] text-[#17140D] shadow-[0_6px_18px_rgba(217,184,118,0.35)]"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/50 bg-[image:var(--surface-gold)] text-primary-foreground shadow-[0_6px_18px_-4px_var(--accent-shadow)]"
                 >
                   <Sparkles className="h-4 w-4" />
                 </span>
@@ -521,7 +521,7 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
                         className={cn(
                           "max-w-[94%] rounded-[16px] px-3.5 py-2.5 leading-relaxed",
                           msg.role === "user"
-                            ? "max-w-[85%] bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] font-medium text-[#17140D]"
+                            ? "max-w-[85%] bg-[image:var(--surface-gold)] font-medium text-primary-foreground"
                             : msg.isError
                               ? "border border-destructive/40 bg-destructive/10 text-destructive"
                               : msg.needsClarification
@@ -635,7 +635,7 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
                                     "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-opacity disabled:opacity-50",
                                     hasDeleteAction
                                       ? "bg-destructive text-destructive-foreground hover:opacity-90"
-                                      : "bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] text-[#17140D] hover:opacity-95"
+                                      : "bg-[image:var(--surface-gold)] text-primary-foreground hover:opacity-95"
                                   )}
                                 >
                                   {msg.confirmationState === "executing" ? (
@@ -780,7 +780,7 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
                 type="submit"
                 disabled={loading || input.trim().length < 1}
                 aria-label="Send to Vaulta AI"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] text-[#17140D] shadow-[0_6px_16px_-6px_rgba(217,184,118,0.7)] transition-transform hover:scale-105 disabled:pointer-events-none disabled:opacity-45"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[image:var(--surface-gold)] text-primary-foreground shadow-[0_6px_16px_-6px_var(--accent-shadow)] transition-transform hover:scale-105 disabled:pointer-events-none disabled:opacity-45"
               >
                 <ArrowUp className="h-4 w-4" />
               </button>
@@ -802,7 +802,7 @@ export function VaultaChatbot({ userName }: { userName?: string }) {
             : "border-[var(--border-gold)] bg-card/95 text-foreground hover:border-primary"
         )}
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[linear-gradient(160deg,#E7CF98,#C9A45C)] text-[#17140D]">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[image:var(--surface-gold)] text-primary-foreground">
           {open ? (
             <X className="h-3.5 w-3.5" />
           ) : (

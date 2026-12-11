@@ -99,7 +99,7 @@ export function MonthlyEarningsChart({
                     className={cn(
                       "block w-full rounded-t-[8px] transition-colors duration-200 group-focus-visible:ring-2 group-focus-visible:ring-ring",
                       isSelected
-                        ? "bg-primary shadow-[0_-4px_20px_rgba(217,184,118,0.28)]"
+                        ? "bg-primary shadow-[0_-4px_20px_var(--accent-shadow)]"
                         : point.earnings > 0
                           ? "bg-foreground/[0.14] hover:bg-primary/65 dark:bg-[#2E2D31] dark:hover:bg-primary/65"
                           : "bg-border/60"

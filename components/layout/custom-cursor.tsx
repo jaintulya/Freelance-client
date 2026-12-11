@@ -112,7 +112,7 @@ export function CustomVaultCursor() {
       className="pointer-events-none fixed left-0 top-0 z-[100] -translate-x-1/2 -translate-y-1/2"
     >
       {mode === "open" ? (
-        <div className="flex h-7 items-center justify-center rounded-full border border-primary/80 bg-[#141416]/92 px-3 shadow-[0_10px_28px_rgba(0,0,0,0.45)] backdrop-blur-md">
+        <div className="flex h-7 items-center justify-center rounded-full border border-primary/80 bg-card/95 px-3 shadow-[0_10px_28px_rgba(15,23,42,0.18)] backdrop-blur-md dark:bg-[#141416]/92 dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)]">
           <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-primary">
             {label}
           </span>
@@ -122,7 +122,7 @@ export function CustomVaultCursor() {
           className={cn(
             "flex items-center justify-center rounded-full border transition-all duration-150",
             mode === "interactive"
-              ? "h-8 w-8 border-primary/70 bg-primary/15 shadow-[0_0_20px_rgba(217,184,118,0.28)]"
+              ? "h-8 w-8 border-primary/70 bg-primary/15 shadow-[0_0_20px_var(--accent-shadow)]"
               : "h-4 w-4 border-primary/60 bg-primary/35"
           )}
         >

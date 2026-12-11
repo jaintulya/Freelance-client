@@ -49,12 +49,12 @@ const BALANCE_CHIPS = [
 ] as const;
 
 function getStatusDotColor(status: ProjectStatus, outstandingAmount: number) {
-  if (status === "Cancelled") return "#D98A73";
+  if (status === "Cancelled") return "var(--negative)";
   if (status === "Completed") {
-    return outstandingAmount > 0 ? "#D98A73" : "#86B79A";
+    return outstandingAmount > 0 ? "var(--negative)" : "var(--positive)";
   }
-  if (status === "In Progress") return "#D9B876";
-  return "#8E8A83";
+  if (status === "In Progress") return "var(--primary)";
+  return "var(--muted-foreground)";
 }
 
 export function ClientsView({
@@ -141,7 +141,7 @@ export function ClientsView({
     <div className="relative space-y-7">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_800px_500px_at_85%_6%,rgba(184,142,61,0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_800px_500px_at_85%_6%,rgba(217,184,118,0.13),transparent_70%)]"
+        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_800px_500px_at_85%_6%,rgba(37,99,235,0.07),transparent_70%)] dark:bg-[radial-gradient(ellipse_800px_500px_at_85%_6%,rgba(217,184,118,0.13),transparent_70%)]"
       />
 
       {/* Editorial Header matching 02_Clients.html */}
@@ -381,18 +381,14 @@ export function ClientsView({
                   className={cn(
                     "vault-surface flex min-h-[192px] w-full cursor-pointer flex-col justify-between rounded-[20px] border p-6 text-left transition-all duration-200 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     selected
-                      ? "border-primary shadow-[0_22px_32px_-22px_rgba(217,184,118,0.5)]"
+                      ? "border-primary shadow-[0_22px_32px_-22px_var(--accent-shadow)]"
                       : "border-border hover:border-[color:var(--border-gold)]"
                   )}
                 >
                   <div className="flex items-center gap-3.5">
                     <div
                       aria-hidden="true"
-                      className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full font-display text-[19px] font-medium text-[#3F2E0E]"
-                      style={{
-                        background:
-                          "radial-gradient(circle at 30% 25%, #F1DDA6, #C9A45C)",
-                      }}
+                      className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-[image:var(--surface-gold)] font-display text-[19px] font-medium text-primary-foreground shadow-sm"
                     >
                       {getInitials(client.name)}
                     </div>
@@ -462,11 +458,7 @@ export function ClientsView({
                   >
                     <div
                       aria-hidden="true"
-                      className="flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full font-display text-[26px] font-medium text-[#3F2E0E]"
-                      style={{
-                        background:
-                          "radial-gradient(circle at 30% 25%, #F7E6B8, #C9A45C)",
-                      }}
+                      className="flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full bg-[image:var(--surface-gold)] font-display text-[26px] font-medium text-primary-foreground shadow-sm"
                     >
                       {getInitials(selectedClient.name)}
                     </div>
@@ -649,11 +641,7 @@ export function ClientsView({
                     <div className="flex items-center gap-3">
                       <div
                         aria-hidden="true"
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-xs font-medium text-[#3F2E0E]"
-                        style={{
-                          background:
-                            "radial-gradient(circle at 30% 25%, #F1DDA6, #C9A45C)",
-                        }}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[image:var(--surface-gold)] font-display text-xs font-medium text-primary-foreground shadow-sm"
                       >
                         {getInitials(client.name)}
                       </div>

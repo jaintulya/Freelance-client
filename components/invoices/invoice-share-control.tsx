@@ -1311,7 +1311,7 @@ export function InvoiceShareControl(props: InvoiceShareControlProps) {
                               onChange={(e) =>
                                 setSaveAsDefault(e.target.checked)
                               }
-                              className="h-4 w-4 accent-[#D9B876]"
+                              className="h-4 w-4 accent-primary"
                             />
                             <span>
                               <strong>Save my From &amp; Bank/UPI details</strong>{" "}
@@ -1680,7 +1680,7 @@ export function InvoiceShareControl(props: InvoiceShareControlProps) {
                                 onChange={(e) =>
                                   setSaveForClient(e.target.checked)
                                 }
-                                className="mt-0.5 h-3.5 w-3.5 accent-[#D9B876]"
+                                className="mt-0.5 h-3.5 w-3.5 accent-primary"
                               />
                               <span>
                                 <strong>Always for {to.name || clientName}</strong>
@@ -1693,7 +1693,7 @@ export function InvoiceShareControl(props: InvoiceShareControlProps) {
                                 onChange={(e) =>
                                   setSaveForProject(e.target.checked)
                                 }
-                                className="mt-0.5 h-3.5 w-3.5 accent-[#D9B876]"
+                                className="mt-0.5 h-3.5 w-3.5 accent-primary"
                               />
                               <span>
                                 <strong>Only this Project</strong>
@@ -1706,7 +1706,7 @@ export function InvoiceShareControl(props: InvoiceShareControlProps) {
                                 onChange={(e) =>
                                   setSaveAsDefault(e.target.checked)
                                 }
-                                className="mt-0.5 h-3.5 w-3.5 accent-[#D9B876]"
+                                className="mt-0.5 h-3.5 w-3.5 accent-primary"
                               />
                               <span>
                                 <strong>Default for all bills</strong>

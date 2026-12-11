@@ -8,13 +8,13 @@ import "./brand-logo.css";
 
 const WORDS_CYCLE = [
   { text: "FreelanceFlow", holdMs: 3600 },
-  { text: "Discover", holdMs: 2500 },
-  { text: "Create", holdMs: 2500 },
-  { text: "Grow", holdMs: 2500 },
+  { text: "Discover", holdMs: 2600 },
+  { text: "Create", holdMs: 2600 },
+  { text: "Grow", holdMs: 2600 },
 ] as const;
 
-const FLAP_DURATION_SEC = 0.68;
-const FLAP_STAGGER_SEC = 0.068;
+const FLAP_DURATION_SEC = 0.56;
+const FLAP_STAGGER_SEC = 0.055;
 
 export function BrandLogo({
   collapsed = false,
@@ -142,7 +142,6 @@ export function BrandLogo({
   const activeWord = WORDS_CYCLE[cycleState.wordIdx].text;
   const activeLetters = Array.from(activeWord);
   const prevLetters = Array.from(cycleState.prevText);
-  const isSettled = !cycleState.isFlipping;
 
   return (
     <div
@@ -275,7 +274,7 @@ export function BrandLogo({
         </motion.div>
       </div>
 
-      {/* Attractive Fraunces Two-Tone Wordmark with Minimal 3D Split-Flap Animation */}
+      {/* Attractive Fraunces Two-Tone Wordmark with Consistent Slot Metrics & 3D Split-Flap */}
       {!collapsed && (
         <div
           aria-label="FreelanceFlow"
@@ -283,44 +282,23 @@ export function BrandLogo({
         >
           {prefersReducedMotion ? (
             <div className="flex items-baseline whitespace-nowrap leading-none">
-              <span className="font-display text-[19px] font-light tracking-[-0.025em] text-foreground">
+              <span className="font-display text-[19px] font-light tracking-[-0.02em] text-foreground">
                 Freelance
               </span>
-              <span className="vault-flow-shimmer ml-[0.5px] pr-[2px] font-display text-[19.5px] font-medium italic tracking-[-0.02em]">
+              <span className="ml-[0.5px] font-display text-[19px] font-medium italic tracking-[-0.02em] text-primary">
                 Flow
               </span>
-            </div>
-          ) : isSettled ? (
-            <div
-              aria-hidden="true"
-              className="flex min-w-[122px] items-baseline whitespace-nowrap leading-none"
-            >
-              {activeWord === "FreelanceFlow" ? (
-                <>
-                  <span className="font-display text-[19px] font-light tracking-[-0.025em] text-foreground">
-                    Freelance
-                  </span>
-                  <span className="vault-flow-shimmer ml-[0.5px] pr-[3px] font-display text-[19.5px] font-medium italic tracking-[-0.02em]">
-                    Flow
-                  </span>
-                </>
-              ) : (
-                <span className="vault-flow-shimmer pr-[3px] font-display text-[19.5px] font-medium italic tracking-[-0.02em]">
-                  {activeWord}
-                </span>
-              )}
             </div>
           ) : (
             <div
               aria-hidden="true"
-              className="flex min-w-[122px] items-center whitespace-nowrap tracking-[-0.025em]"
+              className="flex min-w-[126px] items-center whitespace-nowrap"
             >
               {(() => {
                 const prevWord = cycleState.prevText;
-                const slotCount = Math.max(
-                  prevLetters.length,
-                  activeLetters.length
-                );
+                const slotCount = cycleState.isFlipping
+                  ? Math.max(prevLetters.length, activeLetters.length)
+                  : activeLetters.length;
 
                 return Array.from({ length: slotCount }, (_, idx) => {
                   const prevChar = prevLetters[idx] ?? "";
@@ -329,32 +307,39 @@ export function BrandLogo({
                   const isTargetBrand = activeWord === "FreelanceFlow";
                   const prevIsGold = !isPrevBrand || idx >= 9;
                   const targetIsGold = !isTargetBrand || idx >= 9;
-                  const isTargetLast = idx === activeLetters.length - 1;
-                  const isShrinkingOut = targetChar === "";
-                  const isGrowingIn = prevChar === "" && targetChar !== "";
+                  const isShrinkingOut =
+                    cycleState.isFlipping && targetChar === "";
+                  const isGrowingIn =
+                    cycleState.isFlipping &&
+                    prevChar === "" &&
+                    targetChar !== "";
 
-                  // Solid high-contrast ink inside 3D flaps (gradient background-clip disappears on preserve-3d surfaces in some browsers)
-                  const flapTextClass = (gold: boolean) =>
+                  // Unified typography & colors across BOTH flipping and settled states (0px post-landing shift)
+                  const letterClass = (gold: boolean) =>
                     gold
-                      ? "font-display text-[19.5px] font-medium italic tracking-[-0.02em] text-primary"
-                      : "font-display text-[19px] font-light tracking-[-0.025em] text-foreground";
+                      ? "font-display text-[19px] font-medium italic text-primary drop-shadow-[0_0_8px_rgba(217,184,118,0.2)]"
+                      : "font-display text-[19px] font-light text-foreground";
 
                   const delaySec = idx * FLAP_STAGGER_SEC;
 
                   return (
                     <motion.span
-                      key={`flap-${cycleState.tick}-${idx}`}
+                      key={
+                        cycleState.isFlipping
+                          ? `slot-${cycleState.tick}-${idx}`
+                          : `slot-static-${cycleState.wordIdx}-${idx}`
+                      }
                       initial={
-                        isGrowingIn ? { width: 0, opacity: 0 } : undefined
+                        isGrowingIn ? { width: 0, opacity: 0 } : false
                       }
                       animate={{
                         width: isShrinkingOut ? 0 : "auto",
                         opacity: isShrinkingOut ? 0 : 1,
                       }}
                       transition={{
-                        duration: 0.42,
+                        duration: 0.34,
                         delay: isShrinkingOut
-                          ? delaySec + FLAP_DURATION_SEC * 0.55
+                          ? delaySec + FLAP_DURATION_SEC * 0.48
                           : delaySec,
                         ease: [0.22, 1, 0.36, 1],
                       }}
@@ -366,71 +351,86 @@ export function BrandLogo({
                       }
                       className={cn(
                         "brand-flap-slot",
-                        targetIsGold && isTargetLast && targetChar && "pr-[3px]",
-                        isTargetBrand && idx === 9 && "ml-[0.5px]"
+                        isTargetBrand && idx === 9 && "ml-[1px]"
                       )}
                     >
-                      <span className="brand-flap-tile is-flipping">
-                        {/* Natural typographic width sizer */}
+                      <span
+                        className={cn(
+                          "brand-flap-tile",
+                          cycleState.isFlipping && "is-flipping"
+                        )}
+                      >
+                        {/* Constant typographic width sizer across flipping & settled states */}
                         <span
                           className={cn(
                             "invisible block h-[28px] leading-[28px] select-none",
-                            flapTextClass(targetChar ? targetIsGold : prevIsGold)
+                            letterClass(targetChar ? targetIsGold : prevIsGold)
                           )}
                         >
                           {targetChar || prevChar}
                         </span>
 
-                        {/* Bottom stationary top-half: reveals next glyph as front flap drops */}
-                        <span className="brand-flap-half brand-flap-half--top">
+                        {cycleState.isFlipping ? (
+                          <>
+                            <span className="brand-flap-half brand-flap-half--top">
+                              <span
+                                className={cn(
+                                  "brand-flap-glyph",
+                                  letterClass(targetIsGold)
+                                )}
+                              >
+                                {targetChar || "\u00A0"}
+                              </span>
+                            </span>
+
+                            <span className="brand-flap-half brand-flap-half--bottom">
+                              <span
+                                className={cn(
+                                  "brand-flap-glyph",
+                                  letterClass(prevIsGold)
+                                )}
+                              >
+                                {prevChar || "\u00A0"}
+                              </span>
+                            </span>
+
+                            <span className="brand-flap-leaf brand-flap-leaf--front">
+                              <span
+                                className={cn(
+                                  "brand-flap-glyph",
+                                  letterClass(prevIsGold)
+                                )}
+                              >
+                                {prevChar || "\u00A0"}
+                              </span>
+                            </span>
+
+                            <span className="brand-flap-leaf brand-flap-leaf--back">
+                              <span
+                                className={cn(
+                                  "brand-flap-glyph",
+                                  letterClass(targetIsGold)
+                                )}
+                              >
+                                {targetChar || "\u00A0"}
+                              </span>
+                            </span>
+
+                            <span
+                              aria-hidden="true"
+                              className="brand-flap-hinge"
+                            />
+                          </>
+                        ) : (
                           <span
                             className={cn(
-                              "brand-flap-glyph",
-                              flapTextClass(targetIsGold)
+                              "brand-flap-static",
+                              letterClass(targetIsGold)
                             )}
                           >
                             {targetChar || "\u00A0"}
                           </span>
-                        </span>
-
-                        {/* Bottom stationary bottom-half: covers old glyph until new back flap lands */}
-                        <span className="brand-flap-half brand-flap-half--bottom">
-                          <span
-                            className={cn(
-                              "brand-flap-glyph",
-                              flapTextClass(prevIsGold)
-                            )}
-                          >
-                            {prevChar || "\u00A0"}
-                          </span>
-                        </span>
-
-                        {/* Falling front top flap (old char) */}
-                        <span className="brand-flap-leaf brand-flap-leaf--front">
-                          <span
-                            className={cn(
-                              "brand-flap-glyph",
-                              flapTextClass(prevIsGold)
-                            )}
-                          >
-                            {prevChar || "\u00A0"}
-                          </span>
-                        </span>
-
-                        {/* Unfolding back bottom flap (new char) */}
-                        <span className="brand-flap-leaf brand-flap-leaf--back">
-                          <span
-                            className={cn(
-                              "brand-flap-glyph",
-                              flapTextClass(targetIsGold)
-                            )}
-                          >
-                            {targetChar || "\u00A0"}
-                          </span>
-                        </span>
-
-                        {/* Subtle gold hinge glint during fold */}
-                        <span aria-hidden="true" className="brand-flap-hinge" />
+                        )}
                       </span>
                     </motion.span>
                   );
