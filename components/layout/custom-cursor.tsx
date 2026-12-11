@@ -6,11 +6,16 @@ import { cn } from "@/lib/utils";
 
 type CursorMode = "default" | "open" | "interactive" | "text" | "hidden";
 
+const CURSOR_MATCH_SELECTOR =
+  "input, textarea, select, [contenteditable='true'], [data-cursor], [data-cursor-label], a[href], button:not([disabled]), [role='button'], [role='tab'], [role='menuitem']";
+
 export function CustomVaultCursor() {
   const prefersReducedMotion = useReducedMotion();
   const [enabled, setEnabled] = React.useState(false);
   const [mode, setMode] = React.useState<CursorMode>("hidden");
   const [label, setLabel] = React.useState("Open");
+  const modeRef = React.useRef<CursorMode>("hidden");
+  const labelRef = React.useRef<string>("Open");
 
   const mouseX = useMotionValue(-100);
   const mouseY = useMotionValue(-100);
@@ -33,56 +38,55 @@ export function CustomVaultCursor() {
   React.useEffect(() => {
     if (!enabled) return;
 
+    const commitMode = (nextMode: CursorMode, nextLabel?: string) => {
+      if (modeRef.current !== nextMode) {
+        modeRef.current = nextMode;
+        setMode(nextMode);
+      }
+      if (nextLabel && labelRef.current !== nextLabel) {
+        labelRef.current = nextLabel;
+        setLabel(nextLabel);
+      }
+    };
+
     const handleMove = (e: PointerEvent) => {
       mouseX.set(e.clientX);
       mouseY.set(e.clientY);
 
       const target = e.target as HTMLElement | null;
-      if (!target) {
-        setMode("default");
-        return;
-      }
-
-      if (target.closest("input, textarea, select, [contenteditable='true']")) {
-        setMode("text");
-        return;
-      }
-
-      if (target.closest("[data-cursor='default']")) {
-        setMode("default");
-        return;
-      }
-
-      const customLabeled = target.closest<HTMLElement>("[data-cursor-label]");
-      if (customLabeled?.dataset.cursorLabel) {
-        setLabel(customLabeled.dataset.cursorLabel);
-        setMode("open");
-        return;
-      }
-
-      const openTarget = target.closest<HTMLElement>(
-        "a[href], [data-cursor='open']"
-      );
-      if (openTarget) {
-        setLabel("Open");
-        setMode("open");
+      const matched = target?.closest<HTMLElement>(CURSOR_MATCH_SELECTOR);
+      if (!matched) {
+        commitMode("default");
         return;
       }
 
       if (
-        target.closest(
-          "button:not([disabled]), [role='button'], [role='tab'], [role='menuitem']"
-        )
+        matched.matches("input, textarea, select, [contenteditable='true']")
       ) {
-        setMode("interactive");
+        commitMode("text");
         return;
       }
 
-      setMode("default");
+      if (matched.dataset.cursor === "default") {
+        commitMode("default");
+        return;
+      }
+
+      if (matched.dataset.cursorLabel) {
+        commitMode("open", matched.dataset.cursorLabel);
+        return;
+      }
+
+      if (matched.matches("a[href]") || matched.dataset.cursor === "open") {
+        commitMode("open", "Open");
+        return;
+      }
+
+      commitMode("interactive");
     };
 
     const handleLeave = () => {
-      setMode("hidden");
+      commitMode("hidden");
     };
 
     window.addEventListener("pointermove", handleMove, { passive: true });

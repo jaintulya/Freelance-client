@@ -261,7 +261,7 @@ export function OnboardingWizard({
             </h1>
             <p className="max-w-[640px] text-[15px] leading-relaxed text-muted-foreground">
               Your craft, billing currency, and studio summary calibrate every
-              AI proposal, dashboard currency label, and client profile inside
+              invoice, dashboard currency label, and client profile inside
               FreelanceFlow.
             </p>
           </div>

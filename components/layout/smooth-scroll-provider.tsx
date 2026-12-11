@@ -24,7 +24,7 @@ export function SmoothScrollProvider({
     if (window.matchMedia("(pointer: coarse)").matches) return;
 
     const lenis = new Lenis({
-      duration: 1.05,
+      duration: 0.9,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       prevent: (node) =>
@@ -58,7 +58,10 @@ export function SmoothScrollProvider({
     } else if (typeof window !== "undefined") {
       window.scrollTo({ top: 0 });
     }
-    ScrollTrigger.refresh();
+    const timer = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 80);
+    return () => window.clearTimeout(timer);
   }, [pathname]);
 
   return <>{children}</>;

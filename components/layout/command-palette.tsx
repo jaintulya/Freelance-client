@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
@@ -26,15 +27,34 @@ import {
   getCommandPaletteDataAction,
   type CommandPaletteData,
 } from "@/actions/search";
-import { ClientFormDialog } from "@/components/clients/client-form-dialog";
-import { PaymentFormDialog } from "@/components/payments/payment-form-dialog";
-import { ProjectFormDialog } from "@/components/projects/project-form-dialog";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+const ClientFormDialog = dynamic(
+  () =>
+    import("@/components/clients/client-form-dialog").then(
+      (mod) => mod.ClientFormDialog
+    ),
+  { ssr: false }
+);
+const PaymentFormDialog = dynamic(
+  () =>
+    import("@/components/payments/payment-form-dialog").then(
+      (mod) => mod.PaymentFormDialog
+    ),
+  { ssr: false }
+);
+const ProjectFormDialog = dynamic(
+  () =>
+    import("@/components/projects/project-form-dialog").then(
+      (mod) => mod.ProjectFormDialog
+    ),
+  { ssr: false }
+);
 import { isVaultSoundMuted, setVaultSoundMuted } from "@/lib/vault-sound";
 import { cn, formatCurrency } from "@/lib/utils";
 
@@ -474,22 +494,28 @@ export function CommandPalette() {
         </DialogContent>
       </Dialog>
 
-      <ClientFormDialog
-        open={newClientOpen}
-        onOpenChange={setNewClientOpen}
-      />
+      {newClientOpen && (
+        <ClientFormDialog
+          open={newClientOpen}
+          onOpenChange={setNewClientOpen}
+        />
+      )}
 
-      <ProjectFormDialog
-        open={newProjectOpen}
-        onOpenChange={setNewProjectOpen}
-        clients={indexData?.clientOptions ?? []}
-      />
+      {newProjectOpen && (
+        <ProjectFormDialog
+          open={newProjectOpen}
+          onOpenChange={setNewProjectOpen}
+          clients={indexData?.clientOptions ?? []}
+        />
+      )}
 
-      <PaymentFormDialog
-        open={newPaymentOpen}
-        onOpenChange={setNewPaymentOpen}
-        projects={indexData?.paymentOptions ?? []}
-      />
+      {newPaymentOpen && (
+        <PaymentFormDialog
+          open={newPaymentOpen}
+          onOpenChange={setNewPaymentOpen}
+          projects={indexData?.paymentOptions ?? []}
+        />
+      )}
     </>
   );
 }

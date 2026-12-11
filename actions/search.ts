@@ -1,7 +1,7 @@
 "use server";
 
 import mongoose from "mongoose";
-import { auth } from "@/lib/auth";
+import { getCachedSession } from "@/lib/auth-helpers";
 import { connectDB } from "@/lib/db";
 import { Client } from "@/models/Client";
 import { Payment } from "@/models/Payment";
@@ -29,7 +29,7 @@ export interface CommandPaletteData {
 export async function getCommandPaletteDataAction(): Promise<
   ActionResult<CommandPaletteData>
 > {
-  const session = await auth();
+  const session = await getCachedSession();
   const rawId = session?.user?.id;
   if (!rawId || !mongoose.Types.ObjectId.isValid(rawId)) {
     return { success: false, error: "Unauthorized." };
@@ -58,6 +58,7 @@ export async function getCommandPaletteDataAction(): Promise<
         clientName: string;
         clientCompany: string;
         paidAmount: number;
+        discountAmount: number;
       }>([
         { $match: { userId } },
         { $sort: { updatedAt: -1 } },
@@ -85,7 +86,13 @@ export async function getCommandPaletteDataAction(): Promise<
                   },
                 },
               },
-              { $group: { _id: null, total: { $sum: "$amount" } } },
+              {
+                $group: {
+                  _id: null,
+                  total: { $sum: "$amount" },
+                  discount: { $sum: { $ifNull: ["$discountAmount", 0] } },
+                },
+              },
             ],
             as: "paySum",
           },
@@ -104,6 +111,9 @@ export async function getCommandPaletteDataAction(): Promise<
             },
             paidAmount: {
               $ifNull: [{ $arrayElemAt: ["$paySum.total", 0] }, 0],
+            },
+            discountAmount: {
+              $ifNull: [{ $arrayElemAt: ["$paySum.discount", 0] }, 0],
             },
           },
         },
@@ -127,7 +137,7 @@ export async function getCommandPaletteDataAction(): Promise<
       const pending =
         p.status === "Cancelled"
           ? 0
-          : Math.max(0, p.agreedAmount - p.paidAmount);
+          : Math.max(0, p.agreedAmount - (p.paidAmount + (p.discountAmount ?? 0)));
       return {
         id: p._id.toString(),
         title: p.title,
@@ -136,6 +146,7 @@ export async function getCommandPaletteDataAction(): Promise<
         clientCompany: p.clientCompany,
         agreedAmount: p.agreedAmount,
         paidAmount: p.paidAmount,
+        discountAmount: p.discountAmount ?? 0,
         outstandingAmount: pending,
         status: p.status,
       };

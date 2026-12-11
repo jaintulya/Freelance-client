@@ -66,10 +66,10 @@ const SHOWCASE_TABS: Array<{
   {
     key: "vaulta",
     eyebrow: "04 · Intelligence",
-    label: "Vaulta & AI Drafts",
-    title: "Ask your live ledger anything — zero guesswork.",
+    label: "Vaulta AI Copilot",
+    title: "Ask, add, or update your live ledger — zero guesswork.",
     summary:
-      "Query pending payouts, overdue milestones, and active clients via Vaulta, or draft structured client proposals for review.",
+      "Search pending payouts, create clients or projects, record payments, and summarize progress right from Vaulta.",
     icon: Bot,
   },
 ];

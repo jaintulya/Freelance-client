@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import mongoose from "mongoose";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
-import { auth } from "@/lib/auth";
+import { getCachedSession } from "@/lib/auth-helpers";
 import { getDashboardData } from "@/lib/dashboard-data";
 import { MonthlyEarningsChart } from "@/components/charts/monthly-earnings-chart";
 import { StatusPieChart } from "@/components/charts/status-pie-chart";
@@ -20,7 +20,7 @@ import {
 } from "@/lib/utils";
 
 export default async function DashboardPage() {
-  const session = await auth();
+  const session = await getCachedSession();
   const rawUserId = session?.user?.id;
   if (!rawUserId || !mongoose.Types.ObjectId.isValid(rawUserId)) {
     redirect("/login");

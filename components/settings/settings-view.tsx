@@ -313,7 +313,7 @@ export function SettingsView({
             <CardHeader>
               <CardTitle>Studio identity &amp; rates</CardTitle>
               <CardDescription>
-                Used across AI Proposals, Invoices, and your sidebar card.
+                Used across Invoices, progress summaries, and your sidebar card.
               </CardDescription>
             </CardHeader>
             <CardContent>

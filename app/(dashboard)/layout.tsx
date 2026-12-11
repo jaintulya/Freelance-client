@@ -1,9 +1,10 @@
 import * as React from "react";
 import { redirect } from "next/navigation";
 import mongoose from "mongoose";
-import { auth } from "@/lib/auth";
-import { connectDB } from "@/lib/db";
-import { User } from "@/models/User";
+import {
+  getCachedLayoutUser,
+  getCachedSession,
+} from "@/lib/auth-helpers";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 
 export default async function DashboardLayout({
@@ -11,16 +12,13 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
+  const session = await getCachedSession();
   const userId = session?.user?.id;
   if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
     redirect(session?.user ? "/login?stale=1" : "/login");
   }
 
-  await connectDB();
-  const dbUser = await User.findById(userId)
-    .select("name email roleTitle onboardingCompleted")
-    .lean();
+  const dbUser = await getCachedLayoutUser(userId);
 
   if (!dbUser) {
     redirect("/login?stale=1");
