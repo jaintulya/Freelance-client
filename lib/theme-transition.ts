@@ -2,6 +2,7 @@
 
 import type * as React from "react";
 import { flushSync } from "react-dom";
+import { syncFaviconForTheme } from "@/lib/favicon";
 
 type SupportedTheme = "dark" | "light";
 
@@ -44,6 +45,7 @@ export function triggerAnimatedThemeChange({
     root.classList.remove("light", "dark");
     root.classList.add(nextTheme);
     root.style.colorScheme = nextTheme;
+    syncFaviconForTheme(nextTheme);
   };
 
   if (prefersReducedMotion) {

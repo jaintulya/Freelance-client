@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bg-light" cx="42%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#3D6CB9" />
+      <stop offset="55%" stop-color="#1E3F7A" />
+      <stop offset="100%" stop-color="#13274D" />
+    </radialGradient>
+    <linearGradient id="gold-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2CC" />
+      <stop offset="50%" stop-color="#D9B876" />
+      <stop offset="100%" stop-color="#9A7126" />
+    </linearGradient>
+    <linearGradient id="ribbon-light" x1="20%" y1="10%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#FFFDF8" />
+      <stop offset="52%" stop-color="#E8F0FE" />
+      <stop offset="100%" stop-color="#E7CF98" />
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#bg-light)" stroke="url(#gold-rim)" stroke-width="2.4" />
+  <path
+    d="M21 47 L26 23 C27.2 17.5 30.5 15 36.5 15 L47 15 L44.2 21.5 L34.5 21.5 C32.3 21.5 31.3 22.5 30.8 24.8 L29.7 30 L42 30 L39.2 36 L28.4 36 L26 47 Z"
+    fill="url(#ribbon-light)"
+  />
+</svg>
