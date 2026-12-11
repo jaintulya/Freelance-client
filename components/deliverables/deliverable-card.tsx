@@ -3,6 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowDownLeft,
+  ArrowUpRight,
   CalendarCheck2,
   ChevronDown,
   ChevronUp,
@@ -125,12 +127,34 @@ export function DeliverableCard({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em]",
+                  deliverable.side === "from_client"
+                    ? "border-primary/45 bg-primary/10 text-primary"
+                    : "border-border bg-secondary/50 text-foreground"
+                )}
+              >
+                {deliverable.side === "from_client" ? (
+                  <>
+                    <ArrowDownLeft className="h-3 w-3" />
+                    From Client
+                  </>
+                ) : (
+                  <>
+                    <ArrowUpRight className="h-3 w-3" />
+                    My Side
+                  </>
+                )}
+              </span>
               <DeliverableStatusBadge status={deliverable.status} />
               <span className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
                 <CalendarCheck2 className="h-3.5 w-3.5" />
                 {deliverable.submissionDate
-                  ? `Submitted ${formatDate(deliverable.submissionDate)}`
-                  : "Not submitted yet"}
+                  ? `${deliverable.side === "from_client" ? "Received" : "Submitted"} ${formatDate(deliverable.submissionDate)}`
+                  : deliverable.side === "from_client"
+                    ? "Waiting from client"
+                    : "Not submitted yet"}
               </span>
             </div>
             {headline ? (

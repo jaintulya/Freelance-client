@@ -2,7 +2,7 @@
 
 import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { getCachedUserObjectId } from "@/lib/auth-helpers";
 import { connectDB } from "@/lib/db";
 import { logProjectActivity } from "@/lib/activity-logger";
 import { serializeDeliverable } from "@/lib/deliverable-helpers";
@@ -16,12 +16,7 @@ import {
 import type { ActionResult, DeliverableItemDTO } from "@/types";
 
 async function getAuthenticatedUserObjectId(): Promise<mongoose.Types.ObjectId | null> {
-  const session = await auth();
-  const rawId = session?.user?.id;
-  if (!rawId || !mongoose.Types.ObjectId.isValid(rawId)) {
-    return null;
-  }
-  return new mongoose.Types.ObjectId(rawId);
+  return getCachedUserObjectId();
 }
 
 function parseOptionalDate(raw?: string): Date | null {
@@ -64,7 +59,18 @@ export async function createDeliverableAction(
     return { success: false, error: "Invalid project identifier." };
   }
 
-  const parsed = deliverableFormSchema.safeParse(input);
+  const rawInput =
+    typeof input === "object" && input !== null
+      ? {
+          ...(input as Record<string, unknown>),
+          side:
+            (input as Record<string, unknown>).side === "from_client"
+              ? "from_client"
+              : "my_side",
+        }
+      : input;
+
+  const parsed = deliverableFormSchema.safeParse(rawInput);
   if (!parsed.success) {
     return {
       success: false,
@@ -97,6 +103,7 @@ export async function createDeliverableAction(
       projectId: projectObjectId,
       title: parsed.data.title ?? "",
       description: parsed.data.description,
+      side: parsed.data.side,
       submissionDate,
       attachments: (parsed.data.attachments ?? []).map((item) => ({
         label: item.label,
@@ -112,11 +119,14 @@ export async function createDeliverableAction(
       ],
     });
 
+    const sideLabel =
+      parsed.data.side === "from_client" ? "From Client" : "My Side";
+
     await logProjectActivity({
       userId,
       projectId: projectObjectId,
       type: "deliverable_added",
-      message: `Added deliverable "${
+      message: `Added ${sideLabel} deliverable "${
         parsed.data.title?.trim() || parsed.data.description.slice(0, 80)
       }" (${parsed.data.status}).`,
     });
@@ -146,7 +156,18 @@ export async function updateDeliverableAction(
     return { success: false, error: "Invalid deliverable identifier." };
   }
 
-  const parsed = deliverableFormSchema.safeParse(input);
+  const rawInput =
+    typeof input === "object" && input !== null
+      ? {
+          ...(input as Record<string, unknown>),
+          side:
+            (input as Record<string, unknown>).side === "from_client"
+              ? "from_client"
+              : "my_side",
+        }
+      : input;
+
+  const parsed = deliverableFormSchema.safeParse(rawInput);
   if (!parsed.success) {
     return {
       success: false,
@@ -176,6 +197,7 @@ export async function updateDeliverableAction(
 
     existing.title = parsed.data.title ?? "";
     existing.description = parsed.data.description;
+    existing.side = parsed.data.side;
     existing.submissionDate = nextSubmissionDate;
     if (parsed.data.attachments !== undefined) {
       existing.attachments = parsed.data.attachments.map((item) => ({

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const DELIVERABLE_SIDES = ["my_side", "from_client"] as const;
+
 export const DELIVERABLE_STATUSES = [
   "Pending",
   "Submitted",
@@ -44,6 +46,7 @@ export const deliverableFormSchema = z.object({
     .trim()
     .min(2, "Deliverable description must be at least 2 characters.")
     .max(2000, "Description cannot exceed 2000 characters."),
+  side: z.enum(DELIVERABLE_SIDES),
   submissionDate: optionalDateString.optional(),
   status: z.enum(DELIVERABLE_STATUSES),
   attachments: z

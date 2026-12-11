@@ -4,13 +4,14 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link2, Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Link2, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   createDeliverableAction,
   updateDeliverableAction,
 } from "@/actions/deliverable";
 import {
+  DELIVERABLE_SIDES,
   DELIVERABLE_STATUSES,
   deliverableFormSchema,
   type DeliverableFormValues,
@@ -41,25 +42,28 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { toDateInputValue } from "@/lib/utils";
-import type { DeliverableItemDTO } from "@/types";
+import { cn, toDateInputValue } from "@/lib/utils";
+import type { DeliverableItemDTO, DeliverableSide } from "@/types";
 
 interface DeliverableFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projectId: string;
   deliverable?: DeliverableItemDTO | null;
+  defaultSide?: DeliverableSide;
   onSaved?: (deliverable: DeliverableItemDTO) => void;
 }
 
 function DeliverableFormBody({
   projectId,
   deliverable,
+  defaultSide = "my_side",
   onSuccess,
   onCancel,
 }: {
   projectId: string;
   deliverable?: DeliverableItemDTO | null;
+  defaultSide?: DeliverableSide;
   onSuccess: (saved: DeliverableItemDTO) => void;
   onCancel: () => void;
 }) {
@@ -71,6 +75,7 @@ function DeliverableFormBody({
     defaultValues: {
       title: deliverable?.title ?? "",
       description: deliverable?.description ?? "",
+      side: deliverable?.side ?? defaultSide,
       submissionDate: deliverable?.submissionDate
         ? toDateInputValue(deliverable.submissionDate)
         : "",
@@ -83,6 +88,9 @@ function DeliverableFormBody({
       note: "",
     },
   });
+
+  const watchedSide = form.watch("side");
+  const isFromClient = watchedSide === "from_client";
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -121,13 +129,65 @@ function DeliverableFormBody({
 
         <FormField
           control={form.control}
+          name="side"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Who Owes This Item?</FormLabel>
+              <div className="grid grid-cols-2 gap-2.5">
+                {DELIVERABLE_SIDES.map((option) => {
+                  const active = field.value === option;
+                  const fromClient = option === "from_client";
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => field.onChange(option)}
+                      className={cn(
+                        "flex cursor-pointer flex-col items-start gap-1 rounded-[14px] border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        active
+                          ? "border-primary bg-primary/12 text-foreground"
+                          : "border-border bg-background/50 text-muted-foreground hover:border-[color:var(--border-gold)]"
+                      )}
+                    >
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                        {fromClient ? (
+                          <ArrowDownLeft className="h-3.5 w-3.5 text-primary" />
+                        ) : (
+                          <ArrowUpRight className="h-3.5 w-3.5 text-[color:var(--positive)]" />
+                        )}
+                        {fromClient ? "From Client" : "My Side"}
+                      </span>
+                      <span className="text-[11px] leading-snug text-muted-foreground">
+                        {fromClient
+                          ? "I asked client for this — did they send it?"
+                          : "Client expects this work from me."}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Deliverable Title (Optional)</FormLabel>
+              <FormLabel>
+                {isFromClient
+                  ? "Client Input Title (Optional)"
+                  : "Deliverable Title (Optional)"}
+              </FormLabel>
               <FormControl>
                 <Input
-                  placeholder="e.g. Responsive Figma Prototype v2"
+                  placeholder={
+                    isFromClient
+                      ? "e.g. Brand Logo SVG, Hosting Login, Content Doc"
+                      : "e.g. Responsive Figma Prototype v2"
+                  }
                   {...field}
                   value={field.value ?? ""}
                 />
@@ -146,7 +206,11 @@ function DeliverableFormBody({
               <FormControl>
                 <Textarea
                   rows={3}
-                  placeholder="Summarize the artifact, handoff scope, or client review criteria..."
+                  placeholder={
+                    isFromClient
+                      ? "What assets, access, or content did you request from the client?"
+                      : "Summarize the artifact, handoff scope, or client review criteria..."
+                  }
                   {...field}
                 />
               </FormControl>
@@ -328,6 +392,7 @@ export function DeliverableFormDialog({
   onOpenChange,
   projectId,
   deliverable,
+  defaultSide = "my_side",
   onSaved,
 }: DeliverableFormDialogProps) {
   const router = useRouter();
@@ -337,20 +402,21 @@ export function DeliverableFormDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[580px]">
         <DialogHeader>
           <DialogTitle>
-            {deliverable ? "Edit Deliverable" : "New Deliverable"}
+            {deliverable ? "Edit Deliverable" : "New Deliverable Item"}
           </DialogTitle>
           <DialogDescription>
             {deliverable
-              ? "Update deliverable details, external links, and status."
-              : "Log a client handoff item with optional links and submission status."}
+              ? "Update details, direction, links, and status."
+              : "Track work you owe the client (My Side) or files/access you asked the client to share (From Client)."}
           </DialogDescription>
         </DialogHeader>
 
         {open ? (
           <DeliverableFormBody
-            key={deliverable?.id ?? "new"}
+            key={deliverable?.id ?? `new-${defaultSide}`}
             projectId={projectId}
             deliverable={deliverable}
+            defaultSide={defaultSide}
             onSuccess={(saved) => {
               onOpenChange(false);
               onSaved?.(saved);

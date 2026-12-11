@@ -1,11 +1,16 @@
 import type mongoose from "mongoose";
-import type { DeliverableItemDTO, DeliverableStatus } from "@/types";
+import type {
+  DeliverableItemDTO,
+  DeliverableSide,
+  DeliverableStatus,
+} from "@/types";
 
 export interface RawDeliverableDoc {
   _id: mongoose.Types.ObjectId;
   projectId: mongoose.Types.ObjectId;
   title?: string;
   description: string;
+  side?: DeliverableSide;
   submissionDate: Date | null;
   attachments?: Array<{
     _id: mongoose.Types.ObjectId;
@@ -30,6 +35,7 @@ export function serializeDeliverable(doc: RawDeliverableDoc): DeliverableItemDTO
     projectId: doc.projectId.toString(),
     title: doc.title ?? "",
     description: doc.description,
+    side: doc.side === "from_client" ? "from_client" : "my_side",
     submissionDate: doc.submissionDate
       ? doc.submissionDate.toISOString()
       : null,

@@ -1,5 +1,5 @@
 import mongoose, { Schema, model, models, type Model } from "mongoose";
-import type { DeliverableStatus } from "@/types";
+import type { DeliverableSide, DeliverableStatus } from "@/types";
 
 export interface IDeliverableAttachment {
   _id: mongoose.Types.ObjectId;
@@ -20,6 +20,7 @@ export interface IDeliverable {
   projectId: mongoose.Types.ObjectId;
   title: string;
   description: string;
+  side: DeliverableSide;
   submissionDate: Date | null;
   attachments: IDeliverableAttachment[];
   status: DeliverableStatus;
@@ -96,6 +97,12 @@ const DeliverableSchema = new Schema<IDeliverable>(
       minlength: 2,
       maxlength: 2000,
     },
+    side: {
+      type: String,
+      enum: ["my_side", "from_client"],
+      default: "my_side",
+      index: true,
+    },
     submissionDate: {
       type: Date,
       default: null,
@@ -120,6 +127,7 @@ const DeliverableSchema = new Schema<IDeliverable>(
 
 DeliverableSchema.index({ userId: 1, projectId: 1, createdAt: -1 });
 DeliverableSchema.index({ userId: 1, projectId: 1, status: 1 });
+DeliverableSchema.index({ userId: 1, projectId: 1, side: 1 });
 
 export const Deliverable: Model<IDeliverable> =
   models.Deliverable ||
