@@ -3,9 +3,20 @@
 import { toBlob, toPng } from "html-to-image";
 import { jsPDF } from "jspdf";
 
+async function waitForDocumentFonts(): Promise<void> {
+  if (typeof document !== "undefined" && document.fonts?.ready) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // Ignore font readiness rejection in constrained environments
+    }
+  }
+}
+
 export async function captureElementToPngBlob(
   element: HTMLElement
 ): Promise<Blob> {
+  await waitForDocumentFonts();
   try {
     const blob = await toBlob(element, {
       pixelRatio: 2,
@@ -54,6 +65,7 @@ export function downloadBlobAsFile(blob: Blob, filename: string): void {
 export async function exportHtmlElementToA4PdfBlob(
   element: HTMLElement
 ): Promise<Blob> {
+  await waitForDocumentFonts();
   let pngDataUrl: string;
   try {
     pngDataUrl = await toPng(element, {

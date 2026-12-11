@@ -2,6 +2,7 @@ import {
   normalizeHexColor,
   type InvoiceCanvasBlock,
   type InvoiceCanvasBlockKind,
+  type InvoiceFontFamily,
   type InvoiceTemplateStyleConfig,
 } from "@/lib/invoice-templates";
 
@@ -9,14 +10,162 @@ function makeId(prefix: string): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function getLayoutFontProfile(layout: InvoiceTemplateStyleConfig["baseLayout"]): {
+  display: InvoiceFontFamily;
+  heading: InvoiceFontFamily;
+  body: InvoiceFontFamily;
+  mono: InvoiceFontFamily;
+  signature: InvoiceFontFamily;
+} {
+  switch (layout) {
+    case "banner":
+      return {
+        display: "oswald",
+        heading: "jakarta",
+        body: "manrope",
+        mono: "mono",
+        signature: "dancing",
+      };
+    case "minimal":
+      return {
+        display: "space",
+        heading: "space",
+        body: "manrope",
+        mono: "mono",
+        signature: "caveat",
+      };
+    case "framed":
+      return {
+        display: "cinzel",
+        heading: "playfair",
+        body: "cormorant",
+        mono: "mono",
+        signature: "dancing",
+      };
+    case "sidebar":
+      return {
+        display: "poppins",
+        heading: "poppins",
+        body: "jakarta",
+        mono: "mono",
+        signature: "caveat",
+      };
+    case "geometric":
+      return {
+        display: "bebas",
+        heading: "space",
+        body: "jakarta",
+        mono: "mono",
+        signature: "caveat",
+      };
+    case "classic":
+      return {
+        display: "playfair",
+        heading: "playfair",
+        body: "cormorant",
+        mono: "mono",
+        signature: "dancing",
+      };
+    case "compact":
+      return {
+        display: "poppins",
+        heading: "poppins",
+        body: "manrope",
+        mono: "mono",
+        signature: "caveat",
+      };
+    case "editorial":
+    default:
+      return {
+        display: "fraunces",
+        heading: "fraunces",
+        body: "manrope",
+        mono: "mono",
+        signature: "dancing",
+      };
+  }
+}
+
+function makeTextBlock(
+  overrides: Partial<InvoiceCanvasBlock> & {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    zIndex: number;
+    content: string;
+    accentColor: string;
+  }
+): InvoiceCanvasBlock {
+  return {
+    kind: "text",
+    fontSize: 11.5,
+    fontWeight: "normal",
+    fontFamily: "manrope",
+    fontStyle: "normal",
+    textDecoration: "none",
+    textTransform: "none",
+    letterSpacing: 0,
+    lineHeight: 1.38,
+    textShadow: "none",
+    textAlign: "left",
+    textColor: "#17140D",
+    bgColor: "transparent",
+    borderColor: "transparent",
+    borderWidth: 0,
+    borderRadius: 0,
+    padding: 2,
+    opacity: 1,
+    ...overrides,
+  };
+}
+
+function makeShapeBlock(
+  overrides: Partial<InvoiceCanvasBlock> & {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    zIndex: number;
+    accentColor: string;
+  }
+): InvoiceCanvasBlock {
+  return {
+    kind: "shape",
+    content: "",
+    fontSize: 12,
+    fontWeight: "normal",
+    fontFamily: "manrope",
+    fontStyle: "normal",
+    textDecoration: "none",
+    textTransform: "none",
+    letterSpacing: 0,
+    lineHeight: 1.38,
+    textShadow: "none",
+    textAlign: "left",
+    textColor: "#17140D",
+    bgColor: "transparent",
+    borderColor: "transparent",
+    borderWidth: 0,
+    borderRadius: 0,
+    padding: 0,
+    opacity: 1,
+    ...overrides,
+  };
+}
+
 /**
- * Generates an editable A4 (794 x 1123) Canva-style block layout derived from the active template style.
+ * Generates an atomic A4 (794 x 1123) Canva-style layout where EVERY label,
+ * heading, value, and caption is an individually selectable & editable text box.
  */
 export function buildCanvasBlocksFromStyle(
   style: InvoiceTemplateStyleConfig
 ): InvoiceCanvasBlock[] {
   const accent = normalizeHexColor(style.accentColor, "#B88E3D");
   const layout = style.baseLayout;
+  const fonts = getLayoutFontProfile(layout);
   const isBanner = layout === "banner" || style.headerBg === "dark";
   const isMinimal = layout === "minimal";
   const isSidebar = layout === "sidebar";
@@ -45,74 +194,46 @@ export function buildCanvasBlocksFromStyle(
       ? accent
       : "#DFD5C0";
   const radius = isMinimal || isClassic ? 0 : isGeometric || isCompact ? 12 : 8;
+  const kpiDark = isGeometric;
+  const kpiColW = Math.floor((contentW - 36) / 3);
 
   const blocks: InvoiceCanvasBlock[] = [
-    // Sidebar ribbon OR top accent bar for compact
     ...(isSidebar
       ? [
-          {
+          makeShapeBlock({
             id: "blk-left-ribbon",
-            kind: "shape" as const,
             x: 0,
             y: 0,
             w: 22,
             h: 1123,
             zIndex: 0,
-            content: "",
-            fontSize: 12,
-            fontWeight: "normal" as const,
-            fontFamily: "sans" as const,
-            textAlign: "left" as const,
-            textColor: "#FFFFFF",
             bgColor: accent,
             accentColor: accent,
-            borderColor: "transparent",
-            borderWidth: 0,
-            borderRadius: 0,
-            padding: 0,
-            opacity: 1,
-          },
+          }),
         ]
       : isCompact
         ? [
-            {
+            makeShapeBlock({
               id: "blk-top-band",
-              kind: "shape" as const,
               x: 0,
               y: 0,
               w: 794,
               h: 16,
               zIndex: 0,
-              content: "",
-              fontSize: 12,
-              fontWeight: "normal" as const,
-              fontFamily: "sans" as const,
-              textAlign: "left" as const,
-              textColor: "#FFFFFF",
               bgColor: accent,
               accentColor: accent,
-              borderColor: "transparent",
-              borderWidth: 0,
-              borderRadius: 0,
-              padding: 0,
-              opacity: 1,
-            },
+            }),
           ]
         : []),
-    {
+
+    // Header Card & Dividers
+    makeShapeBlock({
       id: "blk-header-bg",
-      kind: "shape",
       x: contentX,
-      y: 38,
+      y: 34,
       w: contentW,
-      h: isClassic ? 104 : 112,
+      h: 112,
       zIndex: 1,
-      content: "",
-      fontSize: 12,
-      fontWeight: "normal",
-      fontFamily: "sans",
-      textAlign: "left",
-      textColor: "#17140D",
       bgColor: isBanner
         ? "#17140D"
         : isGeometric
@@ -124,201 +245,419 @@ export function buildCanvasBlocksFromStyle(
       borderColor: accent,
       borderWidth: isGeometric ? 1 : 0,
       borderRadius: radius,
-      padding: 0,
-      opacity: 1,
-    },
-    {
+    }),
+    makeShapeBlock({
       id: "blk-header-rule",
-      kind: "shape",
       x: contentX,
-      y: isClassic ? 142 : 148,
+      y: 146,
       w: contentW,
       h: isClassic ? 4 : 3,
       zIndex: 2,
-      content: "",
-      fontSize: 10,
-      fontWeight: "normal",
-      fontFamily: "sans",
-      textAlign: "left",
-      textColor: accent,
       bgColor: accent,
       accentColor: accent,
-      borderColor: "transparent",
-      borderWidth: 0,
-      borderRadius: 0,
-      padding: 0,
-      opacity: 1,
-    },
+    }),
     ...(isClassic
       ? [
-          {
+          makeShapeBlock({
             id: "blk-header-rule-2",
-            kind: "shape" as const,
             x: contentX,
-            y: 149,
+            y: 152,
             w: contentW,
             h: 1,
             zIndex: 2,
-            content: "",
-            fontSize: 10,
-            fontWeight: "normal" as const,
-            fontFamily: "sans" as const,
-            textAlign: "left" as const,
-            textColor: accent,
             bgColor: accent,
             accentColor: accent,
-            borderColor: "transparent",
-            borderWidth: 0,
-            borderRadius: 0,
-            padding: 0,
             opacity: 0.65,
-          },
+          }),
         ]
       : []),
-    {
+
+    // Individual Header Text Elements
+    makeTextBlock({
       id: "blk-brand-name",
-      kind: "text",
-      x: contentX + 14,
-      y: 52,
-      w: Math.floor(contentW * 0.56),
-      h: 78,
-      zIndex: 3,
-      content: "{{fromName}}\n{{fromRole}}",
-      fontSize: isClassic ? 23 : 21,
-      fontWeight: "bold",
-      fontFamily: isMinimal || isGeometric ? "sans" : "serif",
-      textAlign: "left",
-      textColor: isBanner ? "#F2EEE6" : "#17140D",
-      bgColor: "transparent",
-      accentColor: accent,
-      borderColor: "transparent",
-      borderWidth: 0,
-      borderRadius: 0,
-      padding: 4,
-      opacity: 1,
-    },
-    {
-      id: "blk-invoice-meta",
-      kind: "text",
-      x: contentX + Math.floor(contentW * 0.58),
+      x: contentX + 16,
       y: 48,
-      w: Math.floor(contentW * 0.4),
-      h: 92,
-      zIndex: 4,
-      content: `${style.titleLabel || "INVOICE"}\n# {{invoiceNumber}}\nIssued: {{issuedDate}}\nDue: {{dueDate}}`,
-      fontSize: 12.5,
+      w: Math.floor(contentW * 0.56),
+      h: 36,
+      zIndex: 10,
+      content: "{{fromName}}",
+      fontSize: isClassic || layout === "framed" ? 24 : 22,
       fontWeight: "bold",
-      fontFamily: isMinimal ? "mono" : "sans",
+      fontFamily: fonts.heading,
+      textColor: isBanner ? "#F2EEE6" : "#17140D",
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-brand-role",
+      x: contentX + 16,
+      y: 86,
+      w: Math.floor(contentW * 0.54),
+      h: 26,
+      zIndex: 10,
+      content: "{{fromRole}}",
+      fontSize: 12,
+      fontWeight: "semibold",
+      fontFamily: fonts.body,
+      textColor: isBanner ? "#E7CF98" : accent,
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-title-label",
+      x: contentX + Math.floor(contentW * 0.58),
+      y: 44,
+      w: Math.floor(contentW * 0.4) - 10,
+      h: 34,
+      zIndex: 10,
+      content: style.titleLabel || "INVOICE",
+      fontSize: isGeometric ? 26 : 21,
+      fontWeight: "bold",
+      fontFamily: fonts.display,
+      textTransform: "uppercase",
+      letterSpacing: isGeometric ? 2 : 1.5,
       textAlign: "right",
       textColor: isBanner ? "#E7CF98" : accent,
-      bgColor: "transparent",
       accentColor: accent,
-      borderColor: "transparent",
-      borderWidth: 0,
-      borderRadius: 0,
-      padding: 4,
-      opacity: 1,
-    },
-    {
-      id: "blk-from",
-      kind: "party-from",
+    }),
+    makeTextBlock({
+      id: "blk-invoice-meta",
+      x: contentX + Math.floor(contentW * 0.58),
+      y: 80,
+      w: Math.floor(contentW * 0.4) - 10,
+      h: 58,
+      zIndex: 10,
+      content: "# {{invoiceNumber}}\nIssued: {{issuedDate}}\nDue: {{dueDate}}",
+      fontSize: 11,
+      fontWeight: "normal",
+      fontFamily: fonts.mono,
+      textAlign: "right",
+      textColor: isBanner ? "#D6D0C4" : "#5C564A",
+      accentColor: accent,
+      lineHeight: 1.4,
+    }),
+
+    // FROM Card (Box shape + independent eyebrow, name, details texts)
+    makeShapeBlock({
+      id: "blk-from-bg",
       x: contentX,
-      y: 174,
+      y: 170,
       w: halfW,
       h: 146,
-      zIndex: 5,
-      content: "",
-      fontSize: 11.5,
-      fontWeight: "normal",
-      fontFamily: isClassic ? "serif" : "sans",
-      textAlign: "left",
-      textColor: "#17140D",
+      zIndex: 3,
       bgColor: cardBg,
       accentColor: accent,
       borderColor: cardBorder,
-      borderWidth: isMinimal ? 0 : 1,
+      borderWidth: isMinimal ? 1 : 1,
       borderRadius: radius,
-      padding: 14,
-      opacity: 1,
-    },
-    {
-      id: "blk-to",
-      kind: "party-to",
+    }),
+    makeTextBlock({
+      id: "blk-from-label",
+      x: contentX + 14,
+      y: 180,
+      w: halfW - 28,
+      h: 20,
+      zIndex: 11,
+      content: "FROM",
+      fontSize: 9.5,
+      fontWeight: "bold",
+      fontFamily: fonts.mono,
+      textTransform: "uppercase",
+      letterSpacing: 1.5,
+      textColor: accent,
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-from-name",
+      x: contentX + 14,
+      y: 200,
+      w: halfW - 28,
+      h: 28,
+      zIndex: 11,
+      content: "{{fromName}}",
+      fontSize: 14,
+      fontWeight: "bold",
+      fontFamily: fonts.heading,
+      textColor: "#17140D",
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-from-details",
+      x: contentX + 14,
+      y: 230,
+      w: halfW - 28,
+      h: 78,
+      zIndex: 11,
+      content: "{{fromContactLines}}",
+      fontSize: 11,
+      fontFamily: fonts.body,
+      textColor: "#433E34",
+      accentColor: accent,
+      lineHeight: 1.45,
+    }),
+
+    // BILL TO Card (Box shape + independent eyebrow, name, details texts)
+    makeShapeBlock({
+      id: "blk-to-bg",
       x: rightX,
-      y: 174,
+      y: 170,
       w: halfW,
       h: 146,
-      zIndex: 6,
-      content: "",
-      fontSize: 11.5,
-      fontWeight: "normal",
-      fontFamily: isClassic ? "serif" : "sans",
-      textAlign: "left",
-      textColor: "#17140D",
+      zIndex: 3,
       bgColor: cardBg,
       accentColor: accent,
       borderColor: cardBorder,
-      borderWidth: isMinimal ? 0 : 1,
+      borderWidth: 1,
       borderRadius: radius,
-      padding: 14,
-      opacity: 1,
-    },
-    {
-      id: "blk-scope",
-      kind: "scope",
-      x: contentX,
-      y: 338,
-      w: contentW,
-      h: 100,
-      zIndex: 7,
-      content: "",
-      fontSize: 11.5,
-      fontWeight: "normal",
-      fontFamily: isClassic ? "serif" : "sans",
-      textAlign: "left",
+    }),
+    makeTextBlock({
+      id: "blk-to-label",
+      x: rightX + 14,
+      y: 180,
+      w: halfW - 28,
+      h: 20,
+      zIndex: 12,
+      content: "BILL TO",
+      fontSize: 9.5,
+      fontWeight: "bold",
+      fontFamily: fonts.mono,
+      textTransform: "uppercase",
+      letterSpacing: 1.5,
+      textColor: accent,
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-to-name",
+      x: rightX + 14,
+      y: 200,
+      w: halfW - 28,
+      h: 28,
+      zIndex: 12,
+      content: "{{toName}}",
+      fontSize: 14,
+      fontWeight: "bold",
+      fontFamily: fonts.heading,
       textColor: "#17140D",
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-to-details",
+      x: rightX + 14,
+      y: 230,
+      w: halfW - 28,
+      h: 78,
+      zIndex: 12,
+      content: "{{toContactLines}}",
+      fontSize: 11,
+      fontFamily: fonts.body,
+      textColor: "#433E34",
+      accentColor: accent,
+      lineHeight: 1.45,
+    }),
+
+    // ENGAGEMENT / PROJECT SCOPE Card
+    makeShapeBlock({
+      id: "blk-scope-bg",
+      x: contentX,
+      y: 334,
+      w: contentW,
+      h: 108,
+      zIndex: 4,
       bgColor: "#FFFFFF",
       accentColor: accent,
       borderColor: cardBorder,
       borderWidth: 1,
       borderRadius: radius,
-      padding: 12,
-      opacity: 1,
-    },
-    {
-      id: "blk-kpis",
-      kind: "kpi-summary",
+    }),
+    makeShapeBlock({
+      id: "blk-scope-bar",
       x: contentX,
-      y: 454,
-      w: contentW,
-      h: 86,
-      zIndex: 8,
-      content: "",
-      fontSize: 12.5,
-      fontWeight: "bold",
-      fontFamily: "sans",
-      textAlign: "left",
-      textColor: "#17140D",
-      bgColor: isGeometric ? "#F0FDFA" : cardBg,
+      y: 334,
+      w: 5,
+      h: 108,
+      zIndex: 5,
+      bgColor: accent,
       accentColor: accent,
-      borderColor: cardBorder,
+    }),
+    makeTextBlock({
+      id: "blk-scope-label",
+      x: contentX + 18,
+      y: 344,
+      w: contentW - 34,
+      h: 20,
+      zIndex: 13,
+      content: "ENGAGEMENT",
+      fontSize: 9.5,
+      fontWeight: "bold",
+      fontFamily: fonts.mono,
+      textTransform: "uppercase",
+      letterSpacing: 1.5,
+      textColor: accent,
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-scope-title",
+      x: contentX + 18,
+      y: 364,
+      w: contentW - 34,
+      h: 26,
+      zIndex: 13,
+      content: "{{projectTitle}}",
+      fontSize: 15,
+      fontWeight: "bold",
+      fontFamily: fonts.heading,
+      textColor: "#17140D",
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-scope-desc",
+      x: contentX + 18,
+      y: 392,
+      w: contentW - 34,
+      h: 24,
+      zIndex: 13,
+      content: "{{projectDescription}}",
+      fontSize: 11,
+      fontFamily: fonts.body,
+      textColor: "#433E34",
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-scope-dates",
+      x: contentX + 18,
+      y: 416,
+      w: contentW - 34,
+      h: 22,
+      zIndex: 13,
+      content: "{{projectDatesLine}}",
+      fontSize: 10,
+      fontFamily: fonts.mono,
+      textColor: "#6E685C",
+      accentColor: accent,
+    }),
+
+    // FINANCIAL KPIs (Every single heading & value individually editable!)
+    makeShapeBlock({
+      id: "blk-kpis-bg",
+      x: contentX,
+      y: 460,
+      w: contentW,
+      h: 82,
+      zIndex: 4,
+      bgColor: kpiDark ? "#0F172A" : cardBg,
+      accentColor: accent,
+      borderColor: kpiDark ? "#0F172A" : cardBorder,
       borderWidth: isGeometric ? 2 : 1,
       borderRadius: radius,
-      padding: 12,
-      opacity: 1,
-    },
+    }),
+    makeTextBlock({
+      id: "blk-kpi-1-label",
+      x: contentX + 16,
+      y: 472,
+      w: kpiColW,
+      h: 20,
+      zIndex: 14,
+      content: "AGREED FEE",
+      fontSize: 9.5,
+      fontWeight: "bold",
+      fontFamily: fonts.mono,
+      textTransform: "uppercase",
+      letterSpacing: 1.2,
+      textColor: kpiDark ? "#94A3B8" : accent,
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-kpi-1-val",
+      x: contentX + 16,
+      y: 494,
+      w: kpiColW,
+      h: 34,
+      zIndex: 14,
+      content: "{{agreedAmount}}",
+      fontSize: 16,
+      fontWeight: "bold",
+      fontFamily: fonts.heading,
+      textColor: kpiDark ? "#FFFFFF" : "#17140D",
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-kpi-2-label",
+      x: contentX + 18 + kpiColW,
+      y: 472,
+      w: kpiColW,
+      h: 20,
+      zIndex: 14,
+      content: "CASH PAID",
+      fontSize: 9.5,
+      fontWeight: "bold",
+      fontFamily: fonts.mono,
+      textTransform: "uppercase",
+      letterSpacing: 1.2,
+      textColor: kpiDark ? "#94A3B8" : accent,
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-kpi-2-val",
+      x: contentX + 18 + kpiColW,
+      y: 494,
+      w: kpiColW,
+      h: 34,
+      zIndex: 14,
+      content: "{{paidAmount}}",
+      fontSize: 16,
+      fontWeight: "bold",
+      fontFamily: fonts.heading,
+      textColor: kpiDark ? "#6EE7B7" : "#2D6A4F",
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-kpi-3-label",
+      x: contentX + 20 + kpiColW * 2,
+      y: 472,
+      w: kpiColW,
+      h: 20,
+      zIndex: 14,
+      content: "BALANCE",
+      fontSize: 9.5,
+      fontWeight: "bold",
+      fontFamily: fonts.mono,
+      textTransform: "uppercase",
+      letterSpacing: 1.2,
+      textColor: kpiDark ? "#94A3B8" : accent,
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-kpi-3-val",
+      x: contentX + 20 + kpiColW * 2,
+      y: 494,
+      w: kpiColW,
+      h: 34,
+      zIndex: 14,
+      content: "{{outstandingAmount}}",
+      fontSize: 16,
+      fontWeight: "bold",
+      fontFamily: fonts.heading,
+      textColor: kpiDark ? "#FCA5A5" : "#B84A32",
+      accentColor: accent,
+    }),
+
+    // Payment History Table (auto-collapses cleanly when OFF)
     {
       id: "blk-pay-table",
       kind: "payment-table",
       x: contentX,
-      y: 556,
+      y: 560,
       w: contentW,
-      h: 195,
+      h: 192,
       zIndex: 9,
       content: "",
       fontSize: 11,
       fontWeight: "normal",
-      fontFamily: "sans",
+      fontFamily: fonts.body,
+      fontStyle: "normal",
+      textDecoration: "none",
+      textTransform: "none",
+      letterSpacing: 0,
+      lineHeight: 1.38,
+      textShadow: "none",
       textAlign: "left",
       textColor: "#17140D",
       bgColor: "#FFFFFF",
@@ -329,75 +668,537 @@ export function buildCanvasBlocksFromStyle(
       padding: 10,
       opacity: 1,
     },
-    {
-      id: "blk-pay-method",
-      kind: "payment-method",
+
+    // Payment Methods (UPI / Bank individually editable texts over card)
+    makeShapeBlock({
+      id: "blk-pay-method-bg",
       x: contentX,
-      y: 768,
+      y: 770,
       w: contentW,
-      h: 126,
-      zIndex: 10,
-      content: "",
-      fontSize: 11.5,
-      fontWeight: "normal",
-      fontFamily: "sans",
-      textAlign: "left",
-      textColor: "#17140D",
+      h: 122,
+      zIndex: 4,
       bgColor: cardBg,
       accentColor: accent,
       borderColor: cardBorder,
       borderWidth: 1,
       borderRadius: radius,
-      padding: 12,
-      opacity: 1,
-    },
-    {
-      id: "blk-terms",
-      kind: "text",
+    }),
+    makeTextBlock({
+      id: "blk-pay-method-upi-label",
+      x: contentX + 16,
+      y: 782,
+      w: halfW - 12,
+      h: 20,
+      zIndex: 15,
+      content: "PAY VIA UPI",
+      fontSize: 9.5,
+      fontWeight: "bold",
+      fontFamily: fonts.mono,
+      textTransform: "uppercase",
+      letterSpacing: 1.3,
+      textColor: accent,
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-pay-method-upi-body",
+      x: contentX + 16,
+      y: 804,
+      w: halfW - 12,
+      h: 78,
+      zIndex: 15,
+      content: "{{upiContactLines}}",
+      fontSize: 11,
+      fontFamily: fonts.body,
+      textColor: "#26231D",
+      accentColor: accent,
+      lineHeight: 1.48,
+    }),
+    makeTextBlock({
+      id: "blk-pay-method-bank-label",
+      x: rightX + 4,
+      y: 782,
+      w: halfW - 12,
+      h: 20,
+      zIndex: 15,
+      content: "BANK TRANSFER DETAILS",
+      fontSize: 9.5,
+      fontWeight: "bold",
+      fontFamily: fonts.mono,
+      textTransform: "uppercase",
+      letterSpacing: 1.3,
+      textColor: accent,
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-pay-method-bank-body",
+      x: rightX + 4,
+      y: 804,
+      w: halfW - 12,
+      h: 78,
+      zIndex: 15,
+      content: "{{bankContactLines}}",
+      fontSize: 11,
+      fontFamily: fonts.body,
+      textColor: "#26231D",
+      accentColor: accent,
+      lineHeight: 1.48,
+    }),
+
+    // Notes & Signature
+    makeTextBlock({
+      id: "blk-terms-label",
       x: contentX,
       y: 916,
-      w: Math.floor(contentW * 0.62),
-      h: 105,
-      zIndex: 11,
-      content: "Notes & Terms\n{{termsNote}}",
+      w: Math.floor(contentW * 0.6),
+      h: 20,
+      zIndex: 16,
+      content: "NOTES & TERMS",
+      fontSize: 9.5,
+      fontWeight: "bold",
+      fontFamily: fonts.mono,
+      textTransform: "uppercase",
+      letterSpacing: 1.3,
+      textColor: accent,
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-terms-body",
+      x: contentX,
+      y: 938,
+      w: Math.floor(contentW * 0.6),
+      h: 82,
+      zIndex: 16,
+      content: "{{termsNote}}",
       fontSize: 10.5,
-      fontWeight: "normal",
-      fontFamily: "sans",
-      textAlign: "left",
+      fontFamily: fonts.body,
       textColor: "#5C564A",
-      bgColor: "transparent",
       accentColor: accent,
-      borderColor: "transparent",
-      borderWidth: 0,
-      borderRadius: 0,
-      padding: 6,
-      opacity: 1,
-    },
-    {
-      id: "blk-signature",
-      kind: "signature",
-      x: contentX + contentW - 230,
-      y: 942,
-      w: 230,
-      h: 72,
-      zIndex: 12,
+      lineHeight: 1.45,
+    }),
+    makeShapeBlock({
+      id: "blk-sig-line",
+      x: contentX + contentW - 220,
+      y: 966,
+      w: 220,
+      h: 2,
+      zIndex: 16,
+      bgColor: accent,
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-sig-label",
+      x: contentX + contentW - 220,
+      y: 974,
+      w: 220,
+      h: 32,
+      zIndex: 16,
       content: style.signatureLabel || "Authorized Signature",
-      fontSize: 11,
+      fontSize: 13,
       fontWeight: "semibold",
-      fontFamily: "sans",
+      fontFamily: fonts.signature,
       textAlign: "center",
-      textColor: "#5C564A",
-      bgColor: "transparent",
+      textColor: "#433E34",
       accentColor: accent,
-      borderColor: accent,
-      borderWidth: 1,
-      borderRadius: 0,
-      padding: 8,
-      opacity: 1,
-    },
+    }),
+
+    // Full-Page Anchored Footer
+    makeShapeBlock({
+      id: "blk-footer-rule",
+      x: contentX,
+      y: 1044,
+      w: contentW,
+      h: 1,
+      zIndex: 8,
+      bgColor: cardBorder,
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-footer-left",
+      x: contentX,
+      y: 1054,
+      w: halfW,
+      h: 26,
+      zIndex: 17,
+      content: "{{fromName}}",
+      fontSize: 10,
+      fontFamily: fonts.body,
+      textColor: "#6E685C",
+      accentColor: accent,
+    }),
+    makeTextBlock({
+      id: "blk-footer-right",
+      x: rightX,
+      y: 1054,
+      w: halfW,
+      h: 26,
+      zIndex: 17,
+      content: "{{statusLabel}}",
+      fontSize: 10,
+      fontWeight: "bold",
+      fontFamily: fonts.mono,
+      textAlign: "right",
+      textColor: accent,
+      accentColor: accent,
+    }),
   ];
 
   return blocks;
+}
+
+/**
+ * Splits any legacy composite block (party-from, party-to, scope, kpi-summary,
+ * payment-method, signature) into separate editable text + card blocks in-place.
+ */
+export function ungroupCompositeCanvasBlock(
+  block: InvoiceCanvasBlock
+): InvoiceCanvasBlock[] | null {
+  const accent = normalizeHexColor(block.accentColor, "#B88E3D");
+  const baseZ = block.zIndex ?? 10;
+
+  if (block.kind === "party-from" || block.kind === "party-to") {
+    const isFrom = block.kind === "party-from";
+    return [
+      makeShapeBlock({
+        id: makeId("box"),
+        x: block.x,
+        y: block.y,
+        w: block.w,
+        h: block.h,
+        zIndex: Math.max(1, baseZ),
+        bgColor: block.bgColor === "transparent" ? "#FAF7F0" : block.bgColor,
+        borderColor: block.borderColor || "#DFD5C0",
+        borderWidth: block.borderWidth || 1,
+        borderRadius: block.borderRadius || 8,
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 14,
+        y: block.y + 10,
+        w: Math.max(80, block.w - 28),
+        h: 20,
+        zIndex: baseZ + 2,
+        content: isFrom ? "FROM" : "BILL TO",
+        fontSize: 9.5,
+        fontWeight: "bold",
+        fontFamily: "mono",
+        textTransform: "uppercase",
+        letterSpacing: 1.4,
+        textColor: accent,
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 14,
+        y: block.y + 30,
+        w: Math.max(80, block.w - 28),
+        h: 26,
+        zIndex: baseZ + 2,
+        content: isFrom ? "{{fromName}}" : "{{toName}}",
+        fontSize: block.fontSize + 2,
+        fontWeight: "bold",
+        fontFamily: block.fontFamily,
+        textColor: block.textColor || "#17140D",
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 14,
+        y: block.y + 58,
+        w: Math.max(80, block.w - 28),
+        h: Math.max(36, block.h - 68),
+        zIndex: baseZ + 2,
+        content: isFrom ? "{{fromContactLines}}" : "{{toContactLines}}",
+        fontSize: Math.max(10, block.fontSize - 1),
+        fontFamily: block.fontFamily,
+        textColor: "#433E34",
+        accentColor: accent,
+        lineHeight: 1.45,
+      }),
+    ];
+  }
+
+  if (block.kind === "scope") {
+    return [
+      makeShapeBlock({
+        id: makeId("box"),
+        x: block.x,
+        y: block.y,
+        w: block.w,
+        h: block.h,
+        zIndex: Math.max(1, baseZ),
+        bgColor: block.bgColor === "transparent" ? "#FFFFFF" : block.bgColor,
+        borderColor: block.borderColor || "#DFD5C0",
+        borderWidth: block.borderWidth || 1,
+        borderRadius: block.borderRadius || 8,
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 16,
+        y: block.y + 10,
+        w: Math.max(120, block.w - 32),
+        h: 18,
+        zIndex: baseZ + 2,
+        content: "ENGAGEMENT",
+        fontSize: 9.5,
+        fontWeight: "bold",
+        fontFamily: "mono",
+        textTransform: "uppercase",
+        letterSpacing: 1.4,
+        textColor: accent,
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 16,
+        y: block.y + 28,
+        w: Math.max(120, block.w - 32),
+        h: 26,
+        zIndex: baseZ + 2,
+        content: "{{projectTitle}}",
+        fontSize: block.fontSize + 3,
+        fontWeight: "bold",
+        fontFamily: block.fontFamily,
+        textColor: block.textColor || "#17140D",
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 16,
+        y: block.y + 56,
+        w: Math.max(120, block.w - 32),
+        h: Math.max(24, block.h - 62),
+        zIndex: baseZ + 2,
+        content: "{{projectDescription}}\n{{projectDatesLine}}",
+        fontSize: Math.max(10, block.fontSize - 1),
+        fontFamily: block.fontFamily,
+        textColor: "#433E34",
+        accentColor: accent,
+        lineHeight: 1.4,
+      }),
+    ];
+  }
+
+  if (block.kind === "kpi-summary") {
+    const colW = Math.max(80, Math.floor((block.w - 32) / 3));
+    return [
+      makeShapeBlock({
+        id: makeId("box"),
+        x: block.x,
+        y: block.y,
+        w: block.w,
+        h: block.h,
+        zIndex: Math.max(1, baseZ),
+        bgColor: block.bgColor === "transparent" ? "#FAF7F0" : block.bgColor,
+        borderColor: block.borderColor || "#DFD5C0",
+        borderWidth: block.borderWidth || 1,
+        borderRadius: block.borderRadius || 8,
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 14,
+        y: block.y + 10,
+        w: colW,
+        h: 18,
+        zIndex: baseZ + 2,
+        content: "AGREED FEE",
+        fontSize: 9.5,
+        fontWeight: "bold",
+        fontFamily: "mono",
+        textTransform: "uppercase",
+        letterSpacing: 1.2,
+        textColor: accent,
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 14,
+        y: block.y + 30,
+        w: colW,
+        h: 32,
+        zIndex: baseZ + 2,
+        content: "{{agreedAmount}}",
+        fontSize: Math.max(14, block.fontSize + 2),
+        fontWeight: "bold",
+        fontFamily: block.fontFamily,
+        textColor: "#17140D",
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 16 + colW,
+        y: block.y + 10,
+        w: colW,
+        h: 18,
+        zIndex: baseZ + 2,
+        content: "CASH PAID",
+        fontSize: 9.5,
+        fontWeight: "bold",
+        fontFamily: "mono",
+        textTransform: "uppercase",
+        letterSpacing: 1.2,
+        textColor: accent,
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 16 + colW,
+        y: block.y + 30,
+        w: colW,
+        h: 32,
+        zIndex: baseZ + 2,
+        content: "{{paidAmount}}",
+        fontSize: Math.max(14, block.fontSize + 2),
+        fontWeight: "bold",
+        fontFamily: block.fontFamily,
+        textColor: "#2D6A4F",
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 18 + colW * 2,
+        y: block.y + 10,
+        w: colW,
+        h: 18,
+        zIndex: baseZ + 2,
+        content: "BALANCE",
+        fontSize: 9.5,
+        fontWeight: "bold",
+        fontFamily: "mono",
+        textTransform: "uppercase",
+        letterSpacing: 1.2,
+        textColor: accent,
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 18 + colW * 2,
+        y: block.y + 30,
+        w: colW,
+        h: 32,
+        zIndex: baseZ + 2,
+        content: "{{outstandingAmount}}",
+        fontSize: Math.max(14, block.fontSize + 2),
+        fontWeight: "bold",
+        fontFamily: block.fontFamily,
+        textColor: "#B84A32",
+        accentColor: accent,
+      }),
+    ];
+  }
+
+  if (block.kind === "payment-method") {
+    const half = Math.max(100, Math.floor((block.w - 36) / 2));
+    return [
+      makeShapeBlock({
+        id: makeId("box"),
+        x: block.x,
+        y: block.y,
+        w: block.w,
+        h: block.h,
+        zIndex: Math.max(1, baseZ),
+        bgColor: block.bgColor === "transparent" ? "#FAF7F0" : block.bgColor,
+        borderColor: block.borderColor || "#DFD5C0",
+        borderWidth: block.borderWidth || 1,
+        borderRadius: block.borderRadius || 8,
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 14,
+        y: block.y + 12,
+        w: half,
+        h: 20,
+        zIndex: baseZ + 2,
+        content: "PAY VIA UPI",
+        fontSize: 9.5,
+        fontWeight: "bold",
+        fontFamily: "mono",
+        textTransform: "uppercase",
+        letterSpacing: 1.2,
+        textColor: accent,
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 14,
+        y: block.y + 34,
+        w: half,
+        h: Math.max(40, block.h - 44),
+        zIndex: baseZ + 2,
+        content: "{{upiContactLines}}",
+        fontSize: Math.max(10.5, block.fontSize - 1),
+        fontFamily: block.fontFamily,
+        textColor: "#26231D",
+        accentColor: accent,
+        lineHeight: 1.45,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 22 + half,
+        y: block.y + 12,
+        w: half,
+        h: 20,
+        zIndex: baseZ + 2,
+        content: "BANK TRANSFER DETAILS",
+        fontSize: 9.5,
+        fontWeight: "bold",
+        fontFamily: "mono",
+        textTransform: "uppercase",
+        letterSpacing: 1.2,
+        textColor: accent,
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x + 22 + half,
+        y: block.y + 34,
+        w: half,
+        h: Math.max(40, block.h - 44),
+        zIndex: baseZ + 2,
+        content: "{{bankContactLines}}",
+        fontSize: Math.max(10.5, block.fontSize - 1),
+        fontFamily: block.fontFamily,
+        textColor: "#26231D",
+        accentColor: accent,
+        lineHeight: 1.45,
+      }),
+    ];
+  }
+
+  if (block.kind === "signature") {
+    return [
+      makeShapeBlock({
+        id: makeId("line"),
+        x: block.x,
+        y: Math.round(block.y + block.h * 0.52),
+        w: block.w,
+        h: 2,
+        zIndex: baseZ + 1,
+        bgColor: accent,
+        accentColor: accent,
+      }),
+      makeTextBlock({
+        id: makeId("txt"),
+        x: block.x,
+        y: Math.round(block.y + block.h * 0.58),
+        w: block.w,
+        h: 28,
+        zIndex: baseZ + 2,
+        content: block.content || "Authorized Signature",
+        fontSize: 13,
+        fontWeight: "semibold",
+        fontFamily: "dancing",
+        textAlign: "center",
+        textColor: block.textColor || "#433E34",
+        accentColor: accent,
+      }),
+    ];
+  }
+
+  return null;
 }
 
 export function createNewCanvasBlock(
@@ -529,6 +1330,8 @@ export function compactVisibleCanvasBlocks(
   options: {
     showPaymentTable: boolean;
     showPaymentMethod: boolean;
+    showProjectScope?: boolean;
+    showSignatureLine?: boolean;
     hasBgImage?: boolean;
   }
 ): InvoiceCanvasBlock[] {
@@ -536,9 +1339,19 @@ export function compactVisibleCanvasBlocks(
   const hiddenBands: Array<{ top: number; bottom: number }> = [];
 
   for (const b of blocks) {
+    const isPayTable =
+      b.kind === "payment-table" || b.id.startsWith("blk-pay-table");
+    const isPayMethod =
+      b.kind === "payment-method" || b.id.startsWith("blk-pay-method");
+    const isScope = b.kind === "scope" || b.id.startsWith("blk-scope");
+    const isSignature = b.kind === "signature" || b.id.startsWith("blk-sig");
+
     const isHidden =
-      (b.kind === "payment-table" && !options.showPaymentTable) ||
-      (b.kind === "payment-method" && !options.showPaymentMethod);
+      (isPayTable && !options.showPaymentTable) ||
+      (isPayMethod && !options.showPaymentMethod) ||
+      (isScope && options.showProjectScope === false) ||
+      (isSignature && options.showSignatureLine === false);
+
     if (isHidden) {
       hiddenIds.add(b.id);
       hiddenBands.push({ top: b.y, bottom: b.y + b.h });
@@ -552,11 +1365,11 @@ export function compactVisibleCanvasBlocks(
     return visibleBlocks;
   }
 
-  // Filter out bands that sit side-by-side horizontally with any visible non-decorative block
-  const activeBands = hiddenBands
+  // Filter out bands that share horizontal space with visible non-decorative blocks (e.g. signature beside terms)
+  const sortedRawBands = hiddenBands
     .filter((band) => {
       const hasSideBySideSibling = visibleBlocks.some((vb) => {
-        if (vb.h >= 600) return false; // ignore outer page frame rects
+        if (vb.h >= 600) return false;
         const vbBottom = vb.y + vb.h;
         return vb.y < band.bottom - 6 && vbBottom > band.top + 6;
       });
@@ -564,23 +1377,32 @@ export function compactVisibleCanvasBlocks(
     })
     .sort((a, b) => a.top - b.top);
 
-  if (activeBands.length === 0) {
+  if (sortedRawBands.length === 0) {
     return visibleBlocks;
   }
 
-  // Compute net upward collapse for each block from all hidden full-width bands above it
+  // Merge overlapping/nested vertical bands (e.g. blk-pay-method-bg + child label/body texts)
+  const mergedBands: Array<{ top: number; bottom: number }> = [];
+  for (const band of sortedRawBands) {
+    const prev = mergedBands[mergedBands.length - 1];
+    if (prev && band.top <= prev.bottom + 8) {
+      prev.bottom = Math.max(prev.bottom, band.bottom);
+    } else {
+      mergedBands.push({ top: band.top, bottom: band.bottom });
+    }
+  }
+
   return visibleBlocks.map((block) => {
-    if (block.h >= 600) return block; // never shift full-page background frames
+    if (block.h >= 600) return block;
     let totalShift = 0;
-    for (const band of activeBands) {
+    for (const band of mergedBands) {
       if (block.y >= band.bottom - 6) {
-        // Look up tightest gap to next visible block right below this band
         const belowYs = blocks
-          .filter((b) => b.h < 600 && b.y >= band.bottom - 6)
+          .filter((b) => !hiddenIds.has(b.id) && b.h < 600 && b.y >= band.bottom - 6)
           .map((b) => b.y);
         const minBelowY =
           belowYs.length > 0 ? Math.min(...belowYs) : band.bottom + 16;
-        const gap = Math.max(8, Math.min(28, minBelowY - band.bottom));
+        const gap = Math.max(8, Math.min(26, minBelowY - band.bottom));
         totalShift += (band.bottom - band.top) + gap;
       }
     }

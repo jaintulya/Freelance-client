@@ -74,7 +74,7 @@ export function buildInvoiceTokenMap(
       ? `+${formatInrPlain(ctx.totals.overpaidAmount)}`
       : formatInrPlain(ctx.totals.outstandingAmount);
 
-  const bankLines = [
+  const bankContactLines = [
     ctx.bank.accountHolder ? `A/C Name: ${ctx.bank.accountHolder}` : "",
     ctx.bank.bankName ? `Bank: ${ctx.bank.bankName}` : "",
     ctx.bank.accountNumber ? `A/C #: ${ctx.bank.accountNumber}` : "",
@@ -82,7 +82,40 @@ export function buildInvoiceTokenMap(
     ctx.bank.branch ? `Branch: ${ctx.bank.branch}` : "",
   ]
     .filter(Boolean)
-    .join(" | ");
+    .join("\n");
+
+  const bankLines = bankContactLines.replace(/\n/g, " | ");
+
+  const fromContactLines = [
+    ctx.from.email,
+    ctx.from.phone,
+    ctx.from.address,
+    ctx.from.taxId ? `Tax / GSTIN: ${ctx.from.taxId}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const toContactLines = [
+    ctx.to.company,
+    ctx.to.email,
+    ctx.to.phone,
+    ctx.to.address,
+    ctx.to.taxId ? `Tax / GSTIN: ${ctx.to.taxId}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const upiContactLines = [
+    ctx.upi.upiId ? `UPI ID: ${ctx.upi.upiId}` : "",
+    ctx.upi.payeeName ? `Payee: ${ctx.upi.payeeName}` : "",
+    ctx.upi.note ? `Ref: ${ctx.upi.note}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const projectDatesLine = `Status: ${ctx.projectStatus}  |  Start: ${
+    ctx.projectStartDate ? formatDate(ctx.projectStartDate) : "-"
+  }  |  Due: ${ctx.projectDeadline ? formatDate(ctx.projectDeadline) : "-"}`;
 
   return {
     invoiceNumber: ctx.invoiceNumber || "",
@@ -94,6 +127,7 @@ export function buildInvoiceTokenMap(
     fromPhone: ctx.from.phone || "",
     fromAddress: ctx.from.address || "",
     fromTaxId: ctx.from.taxId || "",
+    fromContactLines,
     toName: ctx.to.name || "",
     clientName: ctx.to.name || "",
     toCompany: ctx.to.company || "",
@@ -101,11 +135,13 @@ export function buildInvoiceTokenMap(
     toPhone: ctx.to.phone || "",
     toAddress: ctx.to.address || "",
     toTaxId: ctx.to.taxId || "",
+    toContactLines,
     projectTitle: ctx.projectTitle || "",
     projectDescription: ctx.projectDescription || "",
     projectStatus: ctx.projectStatus || "",
     startDate: ctx.projectStartDate ? formatDate(ctx.projectStartDate) : "",
     deadline: ctx.projectDeadline ? formatDate(ctx.projectDeadline) : "",
+    projectDatesLine,
     agreedAmount: formatInrPlain(ctx.agreedAmount),
     paidAmount: formatInrPlain(ctx.totals.paidAmount),
     discountAmount: formatInrPlain(ctx.totals.discountAmount),
@@ -114,12 +150,14 @@ export function buildInvoiceTokenMap(
     upiId: ctx.upi.upiId || "",
     upiPayee: ctx.upi.payeeName || "",
     upiNote: ctx.upi.note || "",
+    upiContactLines,
     accountHolder: ctx.bank.accountHolder || "",
     bankName: ctx.bank.bankName || "",
     accountNumber: ctx.bank.accountNumber || "",
     ifscCode: ctx.bank.ifscCode || "",
     bankBranch: ctx.bank.branch || "",
     bankDetails: bankLines,
+    bankContactLines,
     termsNote: ctx.termsNote || "",
   };
 }

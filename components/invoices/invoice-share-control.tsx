@@ -581,9 +581,9 @@ export function InvoiceShareControl(props: InvoiceShareControlProps) {
       if (saveForClient) savedList.push("Client");
       if (saveForProject) savedList.push("Project");
 
-      if (templateStyle.mode === "html") {
+      if (templateStyle.mode === "html" || templateStyle.mode === "canvas") {
         if (!captureRef.current) {
-          throw new Error("HTML preview sheet is not ready yet.");
+          throw new Error("Invoice preview sheet is not ready yet.");
         }
         if (savedList.length > 0) {
           await saveInvoicePreferencesAction(buildPayload());

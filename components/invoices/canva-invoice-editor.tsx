@@ -11,13 +11,17 @@ import {
   Copy,
   Grid,
   ImagePlus,
+  Italic,
   Layers,
   Minus,
   Plus,
   RotateCcw,
+  Sparkles,
   Square,
   Trash2,
   Type,
+  Underline,
+  Ungroup,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -33,17 +37,21 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   buildCanvasBlocksFromStyle,
   createNewCanvasBlock,
+  ungroupCompositeCanvasBlock,
 } from "@/lib/invoice-canvas";
 import { buildInvoiceTokenMap } from "@/lib/invoice-html-renderer";
 import {
   A4_CANVAS_HEIGHT,
   A4_CANVAS_WIDTH,
   CURATED_INVOICE_ACCENTS,
+  INVOICE_FONT_CATALOG,
   TEMPLATE_VARIABLE_CHIPS,
   normalizeHexColor,
+  normalizeInvoiceFontId,
+  resolveInvoiceFontCss,
+  resolveInvoiceTextShadowCss,
   type InvoiceCanvasBlock,
   type InvoiceCanvasBlockKind,
-  type InvoiceFontFamily,
   type InvoiceTemplateStyleConfig,
 } from "@/lib/invoice-templates";
 
@@ -68,7 +76,7 @@ type DragState =
   | null;
 
 const BLOCK_LABELS: Record<InvoiceCanvasBlockKind, string> = {
-  text: "Text / Token",
+  text: "Text / Variable",
   shape: "Box / Divider",
   image: "Logo / Image",
   "party-from": "From (Seller)",
@@ -80,11 +88,109 @@ const BLOCK_LABELS: Record<InvoiceCanvasBlockKind, string> = {
   signature: "Signature Line",
 };
 
-function mapEditorFont(family: InvoiceFontFamily): string {
-  if (family === "serif") return "Georgia, 'Times New Roman', serif";
-  if (family === "mono")
-    return "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
-  return "Arial, Helvetica, sans-serif";
+type FontFilterCategory = "All" | "Sans" | "Display" | "Serif" | "Script" | "Mono";
+
+const UNGROUPABLE_KINDS: ReadonlySet<InvoiceCanvasBlockKind> = new Set([
+  "party-from",
+  "party-to",
+  "scope",
+  "kpi-summary",
+  "payment-method",
+  "signature",
+]);
+
+function applyStylePresetPatch(
+  preset:
+    | "editorial-head"
+    | "eyebrow-track"
+    | "gold-badge"
+    | "ink-pill"
+    | "script-sig"
+    | "ledger-num",
+  accent: string
+): Partial<InvoiceCanvasBlock> {
+  if (preset === "editorial-head") {
+    return {
+      fontFamily: "playfair",
+      fontSize: 24,
+      fontWeight: "bold",
+      fontStyle: "normal",
+      textTransform: "none",
+      letterSpacing: 0,
+      textShadow: "soft",
+      bgColor: "transparent",
+      borderWidth: 0,
+    };
+  }
+  if (preset === "eyebrow-track") {
+    return {
+      fontFamily: "mono",
+      fontSize: 10,
+      fontWeight: "bold",
+      fontStyle: "normal",
+      textTransform: "uppercase",
+      letterSpacing: 2.5,
+      textColor: accent,
+      bgColor: "transparent",
+      borderWidth: 0,
+      textShadow: "none",
+    };
+  }
+  if (preset === "gold-badge") {
+    return {
+      fontFamily: "space",
+      fontSize: 10,
+      fontWeight: "bold",
+      textTransform: "uppercase",
+      letterSpacing: 1.5,
+      textColor: "#17140D",
+      bgColor: accent,
+      borderRadius: 99,
+      padding: 6,
+      borderWidth: 0,
+      textShadow: "none",
+    };
+  }
+  if (preset === "ink-pill") {
+    return {
+      fontFamily: "oswald",
+      fontSize: 12,
+      fontWeight: "bold",
+      textTransform: "uppercase",
+      letterSpacing: 1.8,
+      textColor: "#FFFFFF",
+      bgColor: "#17140D",
+      borderRadius: 6,
+      padding: 7,
+      borderWidth: 0,
+      textShadow: "none",
+    };
+  }
+  if (preset === "script-sig") {
+    return {
+      fontFamily: "dancing",
+      fontSize: 20,
+      fontWeight: "bold",
+      fontStyle: "normal",
+      textTransform: "none",
+      letterSpacing: 0.5,
+      textColor: "#17140D",
+      bgColor: "transparent",
+      borderWidth: 0,
+      textShadow: "none",
+    };
+  }
+  return {
+    fontFamily: "mono",
+    fontSize: 14,
+    fontWeight: "bold",
+    fontStyle: "normal",
+    textTransform: "none",
+    letterSpacing: 0.5,
+    bgColor: "transparent",
+    borderWidth: 0,
+    textShadow: "crisp",
+  };
 }
 
 async function compressImageFileToDataUrl(file: File): Promise<string> {
@@ -129,6 +235,8 @@ export function CanvaInvoiceEditor({
   const [selectedId, setSelectedId] = React.useState<string | null>(
     blocks[0]?.id ?? null
   );
+  const [inlineEditId, setInlineEditId] = React.useState<string | null>(null);
+  const [fontFilter, setFontFilter] = React.useState<FontFilterCategory>("All");
   const [zoom, setZoom] = React.useState<number>(0.68);
   const [snapGrid, setSnapGrid] = React.useState<boolean>(true);
   const [dragState, setDragState] = React.useState<DragState>(null);
@@ -290,6 +398,21 @@ export function CanvaInvoiceEditor({
     const remaining = blocks.filter((b) => b.id !== selectedId);
     updateBlocks(() => remaining);
     setSelectedId(remaining[0]?.id ?? null);
+    setInlineEditId(null);
+  };
+
+  const handleUngroupSelected = () => {
+    if (!selectedBlock) return;
+    const split = ungroupCompositeCanvasBlock(selectedBlock);
+    if (!split) return;
+    updateBlocks((prev) => {
+      const idx = prev.findIndex((b) => b.id === selectedBlock.id);
+      if (idx === -1) return prev;
+      return [...prev.slice(0, idx), ...split, ...prev.slice(idx + 1)];
+    });
+    const firstText = split.find((b) => b.kind === "text") ?? split[0];
+    setSelectedId(firstText?.id ?? null);
+    toast.success("Broken into individual editable texts! Click any piece to edit.");
   };
 
   const handleResetCanvasFromPreset = () => {
@@ -347,7 +470,7 @@ export function CanvaInvoiceEditor({
             Make Your Template (A4)
           </span>
           <span className="hidden text-xs text-muted-foreground sm:inline">
-            Drag blocks to move · Drag bottom-right corner to resize
+            Click any word to edit or drag · Double-click text to type right on page
           </span>
         </div>
 
@@ -415,7 +538,7 @@ export function CanvaInvoiceEditor({
       </div>
 
       {/* Main 3-Column Studio */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[210px_minmax(0,1fr)_270px]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[205px_minmax(0,1fr)_316px]">
         {/* Left Elements Rail */}
         <div className="overflow-y-auto border-b border-border bg-card/40 p-3 lg:border-b-0 lg:border-r">
           <div className="mb-2 flex items-center justify-between">
@@ -423,7 +546,7 @@ export function CanvaInvoiceEditor({
               Add Elements
             </span>
             <span className="text-[10px] text-muted-foreground">
-              {blocks.length}/60
+              {blocks.length}/150
             </span>
           </div>
 
@@ -519,7 +642,10 @@ export function CanvaInvoiceEditor({
         <div
           ref={viewportRef}
           className="flex min-h-[420px] items-start justify-center overflow-auto bg-[#161512] p-5"
-          onClick={() => setSelectedId(null)}
+          onClick={() => {
+            setSelectedId(null);
+            setInlineEditId(null);
+          }}
         >
           <div
             style={{
@@ -607,15 +733,31 @@ export function CanvaInvoiceEditor({
               ) : null}
               {sortedBlocks.map((block) => {
                 const isSelected = block.id === selectedId;
+                const isInlineEditing =
+                  block.id === inlineEditId && block.kind === "text";
                 return (
                   <div
                     key={block.id}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (inlineEditId && inlineEditId !== block.id) {
+                        setInlineEditId(null);
+                      }
                       setSelectedId(block.id);
+                    }}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedId(block.id);
+                      if (block.kind === "text") {
+                        setInlineEditId(block.id);
+                      }
                     }}
                     onPointerDown={(e) => {
                       e.stopPropagation();
+                      if (inlineEditId === block.id) return;
+                      if (inlineEditId && inlineEditId !== block.id) {
+                        setInlineEditId(null);
+                      }
                       setSelectedId(block.id);
                       setDragState({
                         mode: "move",
@@ -634,7 +776,7 @@ export function CanvaInvoiceEditor({
                       top: `${block.y}px`,
                       width: `${block.w}px`,
                       height: `${block.h}px`,
-                      zIndex: block.zIndex ?? 1,
+                      zIndex: isInlineEditing ? 120 : (block.zIndex ?? 1),
                       fontSize: `${block.fontSize}px`,
                       fontWeight:
                         block.fontWeight === "bold"
@@ -642,7 +784,19 @@ export function CanvaInvoiceEditor({
                           : block.fontWeight === "semibold"
                             ? 600
                             : 400,
-                      fontFamily: mapEditorFont(block.fontFamily),
+                      fontStyle: block.fontStyle ?? "normal",
+                      textDecoration: block.textDecoration ?? "none",
+                      textTransform: block.textTransform ?? "none",
+                      letterSpacing:
+                        block.letterSpacing && block.letterSpacing !== 0
+                          ? `${block.letterSpacing}px`
+                          : undefined,
+                      lineHeight: block.lineHeight ?? 1.38,
+                      textShadow: resolveInvoiceTextShadowCss(
+                        block.textShadow,
+                        block.accentColor || templateStyle.accentColor
+                      ),
+                      fontFamily: resolveInvoiceFontCss(block.fontFamily),
                       textAlign: block.textAlign,
                       color: block.textColor || "#17140D",
                       backgroundColor: block.bgColor || "transparent",
@@ -656,10 +810,18 @@ export function CanvaInvoiceEditor({
                       padding: `${block.padding ?? 0}px`,
                       opacity: block.opacity ?? 1,
                       boxSizing: "border-box",
-                      cursor: isSelected ? "move" : "pointer",
-                      outline: isSelected
+                      cursor: isInlineEditing
+                        ? "text"
+                        : isSelected
+                          ? "move"
+                          : "pointer",
+                      outline: isInlineEditing
                         ? "2px solid #D9B45B"
-                        : "1px dashed rgba(184, 142, 61, 0.25)",
+                        : isSelected
+                          ? "2px solid #D9B45B"
+                          : block.kind === "text"
+                            ? "1px dashed rgba(184, 142, 61, 0.22)"
+                            : "none",
                       outlineOffset: isSelected ? "1px" : "0px",
                       overflow: "visible",
                     }}
@@ -668,15 +830,55 @@ export function CanvaInvoiceEditor({
                       style={{
                         width: "100%",
                         height: "100%",
-                        overflow: "hidden",
+                        overflow: isInlineEditing ? "visible" : "hidden",
                       }}
                     >
-                      {renderCanvasBlockInner({
-                        block,
-                        props: fullPreviewProps,
-                        tokens,
-                        isEditor: true,
-                      })}
+                      {isInlineEditing ? (
+                        <textarea
+                          autoFocus
+                          value={block.content}
+                          onChange={(e) =>
+                            updateBlocks((prev) =>
+                              prev.map((b) =>
+                                b.id === block.id
+                                  ? { ...b, content: e.target.value }
+                                  : b
+                              )
+                            )
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") {
+                              e.stopPropagation();
+                              setInlineEditId(null);
+                            }
+                          }}
+                          onBlur={() => setInlineEditId(null)}
+                          onClick={(e) => e.stopPropagation()}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            resize: "none",
+                            background: "rgba(255, 255, 255, 0.94)",
+                            color: "#17140D",
+                            font: "inherit",
+                            letterSpacing: "inherit",
+                            textTransform: "inherit",
+                            textAlign: block.textAlign,
+                            border: "none",
+                            outline: "none",
+                            padding: 0,
+                            margin: 0,
+                          }}
+                        />
+                      ) : (
+                        renderCanvasBlockInner({
+                          block,
+                          props: fullPreviewProps,
+                          tokens,
+                          isEditor: true,
+                        })
+                      )}
                     </div>
 
                     {isSelected ? (
@@ -822,13 +1024,36 @@ export function CanvaInvoiceEditor({
                 ))}
               </div>
 
+              {/* Composite Block -> Break into Editable Text Boxes */}
+              {UNGROUPABLE_KINDS.has(selectedBlock.kind) && (
+                <div className="rounded-lg border border-[color:var(--border-gold)] bg-primary/10 p-2.5">
+                  <p className="text-[11px] font-medium text-foreground">
+                    Want to edit individual words inside this block?
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleUngroupSelected}
+                    className="mt-2 h-7 w-full gap-1.5 text-xs"
+                  >
+                    <Ungroup className="h-3.5 w-3.5" />
+                    Break into Editable Texts
+                  </Button>
+                </div>
+              )}
+
               {/* Content & Tokens for text/signature */}
               {(selectedBlock.kind === "text" ||
                 selectedBlock.kind === "signature") && (
                 <div className="space-y-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    Text Content
-                  </span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                      Text Content
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">
+                      or double-click on sheet
+                    </span>
+                  </div>
                   <Textarea
                     rows={3}
                     className="text-xs"
@@ -865,35 +1090,85 @@ export function CanvaInvoiceEditor({
                 </div>
               )}
 
-              {/* Typography */}
+              {/* Rich Canva Typography & Text Style Gallery */}
               {selectedBlock.kind !== "shape" &&
               selectedBlock.kind !== "image" ? (
-                <div className="space-y-2 border-t border-border pt-3">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    Typography
-                  </span>
-                  <div className="grid grid-cols-3 gap-1">
-                    {(["sans", "serif", "mono"] as const).map((fam) => (
-                      <Button
-                        key={fam}
+                <div className="space-y-3 border-t border-border pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                      Fonts &amp; Styles
+                    </span>
+                    <span className="text-[10px] text-primary">
+                      13 fonts
+                    </span>
+                  </div>
+
+                  {/* Category Filter Pills */}
+                  <div className="flex flex-wrap gap-1">
+                    {(
+                      ["All", "Sans", "Display", "Serif", "Script", "Mono"] as const
+                    ).map((cat) => (
+                      <button
+                        key={cat}
                         type="button"
-                        size="sm"
-                        variant={
-                          selectedBlock.fontFamily === fam
-                            ? "default"
-                            : "outline"
-                        }
-                        className="h-7 text-[11px] capitalize"
-                        onClick={() => updateSelected({ fontFamily: fam })}
+                        onClick={() => setFontFilter(cat)}
+                        className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                          fontFilter === cat
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-background text-muted-foreground hover:text-foreground"
+                        }`}
                       >
-                        {fam}
-                      </Button>
+                        {cat}
+                      </button>
                     ))}
                   </div>
+
+                  {/* Live-Rendered Font Catalog */}
+                  <div className="grid max-h-48 grid-cols-1 gap-1.5 overflow-y-auto rounded-lg border border-border bg-background/60 p-1.5">
+                    {INVOICE_FONT_CATALOG.filter(
+                      (f) => fontFilter === "All" || f.category === fontFilter
+                    ).map((opt) => {
+                      const activeFont =
+                        normalizeInvoiceFontId(selectedBlock.fontFamily) ===
+                        opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => updateSelected({ fontFamily: opt.id })}
+                          className={`flex cursor-pointer items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left transition-all ${
+                            activeFont
+                              ? "border-primary bg-primary/15"
+                              : "border-transparent hover:border-border hover:bg-card"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p
+                              className="truncate text-sm text-foreground"
+                              style={{ fontFamily: opt.cssFamily }}
+                            >
+                              {opt.label}
+                            </p>
+                            <p
+                              className="truncate text-[10px] text-muted-foreground"
+                              style={{ fontFamily: opt.cssFamily }}
+                            >
+                              {opt.sampleText}
+                            </p>
+                          </div>
+                          <span className="shrink-0 rounded bg-card/80 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-muted-foreground">
+                            {opt.category}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Font Size & Weight */}
                   <div className="grid grid-cols-2 gap-2">
                     <label className="space-y-1">
                       <span className="text-[10px] text-muted-foreground">
-                        Font Size ({selectedBlock.fontSize}px)
+                        Size ({selectedBlock.fontSize}px)
                       </span>
                       <div className="flex items-center gap-1">
                         <Button
@@ -916,7 +1191,7 @@ export function CanvaInvoiceEditor({
                           onChange={(e) =>
                             updateSelected({
                               fontSize: Math.min(
-                                48,
+                                72,
                                 Math.max(8, Number(e.target.value) || 12)
                               ),
                             })
@@ -929,7 +1204,7 @@ export function CanvaInvoiceEditor({
                           className="h-7 px-2"
                           onClick={() =>
                             updateSelected({
-                              fontSize: Math.min(48, selectedBlock.fontSize + 1),
+                              fontSize: Math.min(72, selectedBlock.fontSize + 1),
                             })
                           }
                         >
@@ -965,46 +1240,219 @@ export function CanvaInvoiceEditor({
                       </div>
                     </label>
                   </div>
-                  <div className="grid grid-cols-3 gap-1">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={
-                        selectedBlock.textAlign === "left"
-                          ? "default"
-                          : "outline"
-                      }
-                      className="h-7"
-                      onClick={() => updateSelected({ textAlign: "left" })}
-                    >
-                      <AlignLeft className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={
-                        selectedBlock.textAlign === "center"
-                          ? "default"
-                          : "outline"
-                      }
-                      className="h-7"
-                      onClick={() => updateSelected({ textAlign: "center" })}
-                    >
-                      <AlignCenter className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={
-                        selectedBlock.textAlign === "right"
-                          ? "default"
-                          : "outline"
-                      }
-                      className="h-7"
-                      onClick={() => updateSelected({ textAlign: "right" })}
-                    >
-                      <AlignRight className="h-3.5 w-3.5" />
-                    </Button>
+
+                  {/* Format Bar: Italic, Underline, Case, Alignment */}
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] text-muted-foreground">
+                      Style, Case &amp; Align
+                    </span>
+                    <div className="grid grid-cols-6 gap-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        title="Italic"
+                        variant={
+                          selectedBlock.fontStyle === "italic"
+                            ? "default"
+                            : "outline"
+                        }
+                        className="h-7 px-0"
+                        onClick={() =>
+                          updateSelected({
+                            fontStyle:
+                              selectedBlock.fontStyle === "italic"
+                                ? "normal"
+                                : "italic",
+                          })
+                        }
+                      >
+                        <Italic className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        title="Underline"
+                        variant={
+                          selectedBlock.textDecoration === "underline"
+                            ? "default"
+                            : "outline"
+                        }
+                        className="h-7 px-0"
+                        onClick={() =>
+                          updateSelected({
+                            textDecoration:
+                              selectedBlock.textDecoration === "underline"
+                                ? "none"
+                                : "underline",
+                          })
+                        }
+                      >
+                        <Underline className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        title="Toggle Uppercase"
+                        variant={
+                          selectedBlock.textTransform === "uppercase"
+                            ? "default"
+                            : "outline"
+                        }
+                        className="h-7 px-0 text-[10px] font-bold"
+                        onClick={() =>
+                          updateSelected({
+                            textTransform:
+                              selectedBlock.textTransform === "uppercase"
+                                ? "none"
+                                : "uppercase",
+                          })
+                        }
+                      >
+                        AA
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={
+                          selectedBlock.textAlign === "left"
+                            ? "default"
+                            : "outline"
+                        }
+                        className="h-7 px-0"
+                        onClick={() => updateSelected({ textAlign: "left" })}
+                      >
+                        <AlignLeft className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={
+                          selectedBlock.textAlign === "center"
+                            ? "default"
+                            : "outline"
+                        }
+                        className="h-7 px-0"
+                        onClick={() => updateSelected({ textAlign: "center" })}
+                      >
+                        <AlignCenter className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={
+                          selectedBlock.textAlign === "right"
+                            ? "default"
+                            : "outline"
+                        }
+                        className="h-7 px-0"
+                        onClick={() => updateSelected({ textAlign: "right" })}
+                      >
+                        <AlignRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Letter Spacing & Line Height */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="space-y-1">
+                      <span className="text-[10px] text-muted-foreground">
+                        Tracking ({selectedBlock.letterSpacing ?? 0}px)
+                      </span>
+                      <input
+                        type="range"
+                        min={-2}
+                        max={12}
+                        step={0.5}
+                        value={selectedBlock.letterSpacing ?? 0}
+                        onChange={(e) =>
+                          updateSelected({
+                            letterSpacing: Number(e.target.value),
+                          })
+                        }
+                        className="w-full accent-primary"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[10px] text-muted-foreground">
+                        Line Height ({(selectedBlock.lineHeight ?? 1.38).toFixed(2)})
+                      </span>
+                      <input
+                        type="range"
+                        min={0.95}
+                        max={2.2}
+                        step={0.05}
+                        value={selectedBlock.lineHeight ?? 1.38}
+                        onChange={(e) =>
+                          updateSelected({
+                            lineHeight: Number(e.target.value),
+                          })
+                        }
+                        className="w-full accent-primary"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Text Effect & Quick Style Presets */}
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] text-muted-foreground">
+                      Text Effect / Shadow
+                    </span>
+                    <div className="grid grid-cols-4 gap-1">
+                      {(["none", "soft", "crisp", "glow"] as const).map(
+                        (fx) => (
+                          <Button
+                            key={fx}
+                            type="button"
+                            size="sm"
+                            variant={
+                              (selectedBlock.textShadow ?? "none") === fx
+                                ? "default"
+                                : "outline"
+                            }
+                            className="h-6 px-1 text-[10px] capitalize"
+                            onClick={() => updateSelected({ textShadow: fx })}
+                          >
+                            {fx}
+                          </Button>
+                        )
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <Sparkles className="h-3 w-3 text-primary" />
+                      One-Click Canva Text Styles
+                    </span>
+                    <div className="grid grid-cols-2 gap-1">
+                      {(
+                        [
+                          { id: "editorial-head", label: "Luxury Heading" },
+                          { id: "eyebrow-track", label: "Tracked Eyebrow" },
+                          { id: "gold-badge", label: "Gold Pill Tag" },
+                          { id: "ink-pill", label: "Obsidian Tag" },
+                          { id: "script-sig", label: "Script Signature" },
+                          { id: "ledger-num", label: "Ledger Stat" },
+                        ] as const
+                      ).map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() =>
+                            updateSelected(
+                              applyStylePresetPatch(
+                                preset.id,
+                                selectedBlock.accentColor ||
+                                  templateStyle.accentColor
+                              )
+                            )
+                          }
+                          className="cursor-pointer rounded border border-border bg-background/70 px-2 py-1 text-left text-[10px] font-medium text-foreground transition-colors hover:border-primary hover:bg-primary/10"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               ) : null}

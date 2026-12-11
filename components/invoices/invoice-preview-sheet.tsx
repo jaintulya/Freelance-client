@@ -15,6 +15,8 @@ import {
   A4_CANVAS_HEIGHT,
   A4_CANVAS_WIDTH,
   normalizeHexColor,
+  resolveInvoiceFontCss,
+  resolveInvoiceTextShadowCss,
   type InvoiceBankDetails,
   type InvoiceCanvasBlock,
   type InvoiceFontFamily,
@@ -63,13 +65,7 @@ function formatInrText(amount: number): string {
 }
 
 function mapCanvasFontFamily(family: InvoiceFontFamily): string {
-  if (family === "serif") {
-    return "Georgia, 'Times New Roman', serif";
-  }
-  if (family === "mono") {
-    return "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
-  }
-  return "Arial, Helvetica, sans-serif";
+  return resolveInvoiceFontCss(family);
 }
 
 function mapCanvasFontWeight(weight: InvoiceCanvasBlock["fontWeight"]): number {
@@ -184,7 +180,7 @@ export function renderCanvasBlockInner(params: {
         style={{
           whiteSpace: "pre-wrap",
           wordBreak: "break-word",
-          lineHeight: 1.42,
+          lineHeight: block.lineHeight ?? 1.38,
         }}
       >
         {resolved || (isEditor ? "Empty text block" : "")}
@@ -717,6 +713,8 @@ export const InvoicePreviewSheet = React.forwardRef<
       {
         showPaymentTable: templateStyle.showPaymentTable,
         showPaymentMethod: hasPayMethod,
+        showProjectScope: templateStyle.showProjectScope,
+        showSignatureLine: templateStyle.showSignatureLine,
         hasBgImage: Boolean(templateStyle.canvasBgImage),
       }
     );
@@ -786,6 +784,18 @@ export const InvoicePreviewSheet = React.forwardRef<
                 zIndex: block.zIndex ?? 1,
                 fontSize: `${block.fontSize}px`,
                 fontWeight: mapCanvasFontWeight(block.fontWeight),
+                fontStyle: block.fontStyle ?? "normal",
+                textDecoration: block.textDecoration ?? "none",
+                textTransform: block.textTransform ?? "none",
+                letterSpacing:
+                  block.letterSpacing && block.letterSpacing !== 0
+                    ? `${block.letterSpacing}px`
+                    : undefined,
+                lineHeight: block.lineHeight ?? 1.38,
+                textShadow: resolveInvoiceTextShadowCss(
+                  block.textShadow,
+                  block.accentColor || templateStyle.accentColor
+                ),
                 fontFamily: mapCanvasFontFamily(block.fontFamily),
                 textAlign: block.textAlign,
                 color: block.textColor || "#17140D",

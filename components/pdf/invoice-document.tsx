@@ -68,16 +68,36 @@ function formatPdfInr(amount: number): string {
 
 function resolvePdfFont(
   family: InvoiceFontFamily,
-  weight: "normal" | "semibold" | "bold"
+  weight: "normal" | "semibold" | "bold",
+  style: "normal" | "italic" = "normal"
 ): string {
   const bold = weight === "bold" || weight === "semibold";
-  if (family === "serif") {
-    return bold ? "Times-Bold" : "Times-Roman";
+  const italic = style === "italic";
+  const isSerifLike =
+    family === "serif" ||
+    family === "fraunces" ||
+    family === "playfair" ||
+    family === "cormorant" ||
+    family === "cinzel" ||
+    family === "dancing" ||
+    family === "caveat";
+
+  if (isSerifLike) {
+    if (bold && italic) return "Times-BoldItalic";
+    if (bold) return "Times-Bold";
+    if (italic) return "Times-Italic";
+    return "Times-Roman";
   }
   if (family === "mono") {
-    return bold ? "Courier-Bold" : "Courier";
+    if (bold && italic) return "Courier-BoldOblique";
+    if (bold) return "Courier-Bold";
+    if (italic) return "Courier-Oblique";
+    return "Courier";
   }
-  return bold ? "Helvetica-Bold" : "Helvetica";
+  if (bold && italic) return "Helvetica-BoldOblique";
+  if (bold) return "Helvetica-Bold";
+  if (italic) return "Helvetica-Oblique";
+  return "Helvetica";
 }
 
 function buildCanvasPdfDocument(props: InvoiceDocumentProps) {
@@ -139,6 +159,8 @@ function buildCanvasPdfDocument(props: InvoiceDocumentProps) {
     {
       showPaymentTable: templateStyle.showPaymentTable,
       showPaymentMethod: paymentMethodMode !== "none" && (showUpi || showBank),
+      showProjectScope: templateStyle.showProjectScope,
+      showSignatureLine: templateStyle.showSignatureLine,
       hasBgImage: Boolean(templateStyle.canvasBgImage),
     }
   );
@@ -200,16 +222,27 @@ function buildCanvasPdfDocument(props: InvoiceDocumentProps) {
     }
 
     if (block.kind === "text") {
-      const resolved = resolveInvoiceTokens(block.content, tokens);
+      const resolvedRaw = resolveInvoiceTokens(block.content, tokens);
+      const resolved =
+        block.textTransform === "uppercase"
+          ? resolvedRaw.toUpperCase()
+          : block.textTransform === "lowercase"
+            ? resolvedRaw.toLowerCase()
+            : resolvedRaw;
       return (
         <View key={block.id} style={baseStyle}>
           <Text
             style={{
-              fontFamily: resolvePdfFont(block.fontFamily, block.fontWeight),
+              fontFamily: resolvePdfFont(
+                block.fontFamily,
+                block.fontWeight,
+                block.fontStyle ?? "normal"
+              ),
               fontSize: pt(block.fontSize),
               color: block.textColor || "#17140D",
               textAlign: block.textAlign,
-              lineHeight: 1.35,
+              letterSpacing: block.letterSpacing ? pt(block.letterSpacing) : undefined,
+              lineHeight: block.lineHeight ?? 1.35,
             }}
           >
             {resolved}
