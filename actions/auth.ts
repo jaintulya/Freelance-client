@@ -842,5 +842,5 @@ export async function logoutSessionAction(): Promise<{ ok: true }> {
 
 export async function logoutAction(): Promise<void> {
   await signOut({ redirect: false });
-  redirect("/login");
+  redirect("/");
 }

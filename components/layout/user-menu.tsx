@@ -25,7 +25,7 @@ export function UserMenu({ user }: { user: UserDTO }) {
     try {
       await logoutSessionAction();
     } finally {
-      window.location.assign("/login");
+      window.location.assign("/");
     }
   }
 

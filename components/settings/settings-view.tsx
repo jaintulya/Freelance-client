@@ -229,7 +229,7 @@ export function SettingsView({
     try {
       await logoutSessionAction();
     } finally {
-      window.location.assign("/login");
+      window.location.assign("/");
     }
   }
 

@@ -82,7 +82,7 @@ export function OnboardingWizard({
     try {
       await logoutSessionAction();
     } finally {
-      window.location.assign("/login");
+      window.location.assign("/");
     }
   }
 

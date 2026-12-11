@@ -169,7 +169,7 @@ export function SidebarUserFooter({
     try {
       await logoutSessionAction();
     } finally {
-      window.location.assign("/login");
+      window.location.assign("/");
     }
   };
 
